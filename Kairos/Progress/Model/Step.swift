@@ -11,6 +11,7 @@ import SwiftData
 @Model
 final class Step {
     var detail: String
+    var sortOrder: Int   // hidden — persists the user's manual ordering within a Milestone
     var creationDate: Date
     var completionDate: Date?
 
@@ -21,10 +22,12 @@ final class Step {
 
     init(
         detail: String,
+        sortOrder: Int = 0,
         creationDate: Date = .now,
         completionDate: Date? = nil
     ) {
         self.detail = detail
+        self.sortOrder = sortOrder
         self.creationDate = creationDate
         self.completionDate = completionDate
     }

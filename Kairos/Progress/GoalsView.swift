@@ -35,7 +35,9 @@ struct GoalsView: View {
             }
         } detail: {
             if let selectedGoal {
-                GoalDetailView(goal: selectedGoal)
+                NavigationStack {
+                    GoalDetailView(goal: selectedGoal)
+                }
             } else {
                 Text("Select a goal")
             }

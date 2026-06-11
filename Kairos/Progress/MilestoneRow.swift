@@ -46,6 +46,9 @@ struct MilestoneRow: View {
                 Text(milestone.title)
                     .foregroundStyle(.blue)
                 Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 12)

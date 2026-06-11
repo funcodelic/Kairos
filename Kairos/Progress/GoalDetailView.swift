@@ -72,12 +72,24 @@ struct GoalDetailView: View {
             // Milestones
             List {
                 ForEach(orderedMilestones) { milestone in
-                    MilestoneRow(
-                        milestone: milestone,
-                        isEditing: isEditing,
-                        focusedMilestone: $focusedMilestone,
-                        onDelete: { delete(milestone) }
-                    )
+                    if isEditing {
+                        MilestoneRow(
+                            milestone: milestone,
+                            isEditing: isEditing,
+                            focusedMilestone: $focusedMilestone,
+                            onDelete: { delete(milestone) }
+                        )
+                    } else {
+                        // Non-edit rows navigate into the Milestone's Steps/Tasks.
+                        NavigationLink(value: milestone) {
+                            MilestoneRow(
+                                milestone: milestone,
+                                isEditing: isEditing,
+                                focusedMilestone: $focusedMilestone,
+                                onDelete: { delete(milestone) }
+                            )
+                        }
+                    }
                 }
                 .onMove(perform: move)
             }
@@ -85,6 +97,9 @@ struct GoalDetailView: View {
         }
         .padding()
         .navigationTitle(goal.title)
+        .navigationDestination(for: Milestone.self) { milestone in
+            MilestoneDetailView(milestone: milestone)
+        }
         // Publish "add milestone" to the scene so the ⇧⌘M menu command can target
         // this Goal from anywhere in the window. Force edit mode on first so the new
         // row's title field is visible and the cursor can land in it.

@@ -48,51 +48,32 @@ Build incrementally. Don't scaffold ahead of what's asked — implement the curr
 
 
 ## Current Sprint:
-Goal: Flesh out GoalDetail view to show the Goal's title and detail above
-    and blow an add button one the left an Edit button on the right in an HStack
-    to toggle GoalDetail in and out of EditMode (the button transitions to Done)
-    and allow users to:
-    - Put MilestoneRow into Edit mode as well so the user can motifiy it's title and detail strings inline
-    - Delete a Milestone quickly with the trash button or delete button
-    - Reorder Milestones in the list within the goal
-    - Put the view back into non edit mode by tapping Done
-        - This commits the reordering of milestones in the data model
-        - This hides the trash and reorder buttons in MilestoneRow
-        - Trashing a milestone deletes it from the owning Goal, the store
-        - The Goal's text field for the title goes back to a Text to just show it, unless we can get away with a text field always and just hide the boundaries, taht will suffice too
-        - The Goal's detail string text field goes into "show only" non-edit mode, or we transition to a text, whichever works
-    
-Scope:
-Now that we have the base list of Goals in place, we are going to focus on the detail.
-The only view classes we will be touching are GoalDetail and MilestoneRow.
-We need a Text and a TextField for the Goal's title, and an if statement on editMode to determine which to show, as well as an Add filled circule button, colored blue, the theme color of Milestone (the theme color of Goal is purple), and let the user add new Milestones when GoalDetail is in edit mode, on the left below the Goals title and detail views, and then over on the right inline horizontally with the add milestone button is the Edit/Done button which puts the GoalDetail view into and out of edit mode.
-For Milestones we have Milestone Rows, which has a text on the right showing the Milestone order number, and to the right of that the title of the milestone. Below that we will show the detail of the milestone. When the user taps Edit and puts GoalDetail into editMode, the rows will reveal a trash button for editing, and a reorder button for reordering.
+Goal: Flesh out MilestoneDetail to make it a list of Sections
 
-So for Goal we are focused on the title and detail strings, setting those.
-For Milestone we need to focuse on title and detail strins, setting those.
-But no data model changesa are necessary.
-For GoalDetail, we are adding the Goal's title and detail, an add milestone button and edit/done button, and below that a list of MilestoneRows, which are the main targets of edting
+New Steps will be added to the selected Milestone with a similar
+HStack layout below the GoalDetail Goal title and detail fields:
+1) An add button that is disabled and gray when MilestoneDetailView is not in edit mode
+    and is Orange and filled when in edit mode, to add new Step sections with no rows
+2) A Spacer()
+3) An Edit/Done button to put the MilestoneDetailView into and out of edit mode
 
-Design:
-The Goal Detail has a view for doing 4 things above, designed in this simple fashion:
-- An HStack at the top holding either the Text showing the title or a TextField to edit the title, and to the right the Edit button to put the GoalDetail view into edit mode and take it back out tapping Done. This also allows for the deletion, in-line editing of the Milestones in their MilestoneRow views below, and also reordering of those MilestoneRows, which is then disabled (the reorder and delete buttons on the right of the row disappear).
-- A TextArea below that maybe nested in an outer VStack to keep the HStack with the title and edit button and the more elaborate/spacious text field for defining the Goal's detail text description grouped together.
-- The List of MilestoneRow vies below. MilestoneRows contain the Goal's respective Milestones
-- An "Add Milestone" circular plus button, filled and colored blue
-- An Edit button 
+# StepSectionHeaderView
+The Sections are StepSectionHeaderViews with the following laid out horizontally:
+1) If in editing mode, a reorder 3 lines image to reorder the Step/Section among steps
+2) If in editing mode, an filled Add circle colored Red for adding new Tasks in the Step
+3) The order number of the Step, always shown
+4) Either the Text showing the Step detail, or a TextField to edit it in editing mode
+5) In Edit mode, a trash button to delete the Step (and its TaskItems by cascading)
 
-# Milestone
 
-# MilestoneRow
-Go with this simple design:
-VStack(spacing: 20) {
-    HStack(spacing: 12) {  
-        Text("milestone.orderNumber")
-        Spacer()
-        TextField() // for milestone.title
-    }
-    
-    TextArea() // formilestone.detail
-    
-}//end VStack
+# TaskItemRow
+The row for Tasks works just like MilestoneRow
+
+1) If in edit mode, it shows 3 line ssytem image for reordering
+2) It displays the task item order number in a text always, plus 1
+3) It shows Text for the Task detail string, or a TextField
+when MilestoneDetailView is in editing mode, and the orderNumber is updated when dragged
+4) It shows a trash button in edit mode to delete the TaskItem
+
+
 
