@@ -8,19 +8,20 @@
 import SwiftUI
 import SwiftData
 
+// The Main List of Goals (GoalHeader in Section Headers (views)
+// and the Milestones of each Goal as MilestoneRows
+
 struct GoalsView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var goals: [Goal]
+    @Query(sort: \Goal.creationDate) private var goals: [Goal]
+    @State private var selectedGoal: Goal?
 
     var body: some View {
         NavigationSplitView {
-            List {
+            List(selection: $selectedGoal) {
                 ForEach(goals) { goal in
-                    NavigationLink {
-                        Text("Goal created \(goal.creationDate, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(goal.creationDate, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
+                    GoalHeader(goal: goal)
+                        .tag(goal)
                 }
                 .onDelete(perform: deleteGoals)
             }
@@ -33,13 +34,17 @@ struct GoalsView: View {
                 }
             }
         } detail: {
-            Text("Select a goal")
+            if let selectedGoal {
+                GoalDetailView(goal: selectedGoal)
+            } else {
+                Text("Select a goal")
+            }
         }
     }
 
     private func addGoal() {
         withAnimation {
-            let newGoal = Goal(title: "")
+            let newGoal = Goal(title: "New Goal")
             modelContext.insert(newGoal)
         }
     }
@@ -47,7 +52,12 @@ struct GoalsView: View {
     private func deleteGoals(offsets: IndexSet) {
         withAnimation {
             for index in offsets {
-                modelContext.delete(goals[index])
+                let goal = goals[index]
+                // Avoid leaving the detail pane pointing at a deleted object.
+                if selectedGoal === goal {
+                    selectedGoal = nil
+                }
+                modelContext.delete(goal)
             }
         }
     }

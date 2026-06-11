@@ -7,10 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		111FA9722FD7AB8600A9BDAD /* CLAUDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 111FA9712FD7AB8600A9BDAD /* CLAUDE.md */; };
 		113496A32FD7684B00EA77B4 /* .gitignore in Resources */ = {isa = PBXBuildFile; fileRef = 113496A22FD7684B00EA77B4 /* .gitignore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		111FA9712FD7AB8600A9BDAD /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 		113496A22FD7684B00EA77B4 /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
 		119BF4B02FCE7A53007B3202 /* Kairos.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kairos.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -40,6 +42,7 @@
 				119BF4B22FCE7A53007B3202 /* Kairos */,
 				119BF4B12FCE7A53007B3202 /* Products */,
 				113496A22FD7684B00EA77B4 /* .gitignore */,
+				111FA9712FD7AB8600A9BDAD /* CLAUDE.md */,
 			);
 			sourceTree = "<group>";
 		};
@@ -116,6 +119,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				113496A32FD7684B00EA77B4 /* .gitignore in Resources */,
+				111FA9722FD7AB8600A9BDAD /* CLAUDE.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

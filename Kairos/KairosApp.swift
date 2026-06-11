@@ -28,5 +28,25 @@ struct KairosApp: App {
             GoalsView()
         }
         .modelContainer(sharedModelContainer)
+        .commands {
+            CommandMenu("Milestone") {
+                AddMilestoneButton()
+            }
+        }
+    }
+}
+
+// Menu command (⌥⌘M) that adds a milestone to the Goal currently shown in the
+// detail pane. GoalDetailView publishes the action via focusedSceneValue, so
+// this is enabled only while a Goal is selected and disabled otherwise.
+private struct AddMilestoneButton: View {
+    @FocusedValue(\.addMilestone) private var addMilestone
+
+    var body: some View {
+        Button("Add Milestone") {
+            addMilestone?.perform()
+        }
+        .keyboardShortcut("m", modifiers: [.command, .option])
+        .disabled(addMilestone == nil)
     }
 }

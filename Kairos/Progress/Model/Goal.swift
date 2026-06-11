@@ -22,7 +22,7 @@ final class Goal {
 
     init(
         title: String,
-        detail: String = "",
+        detail: String = "Achieve the goal",
         creationDate: Date = .now,
         dueDate: Date? = nil,
         isComplete: Bool = false,

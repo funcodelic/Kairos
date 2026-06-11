@@ -47,11 +47,52 @@ The plus button in the toolbar already adds a Goal. On creation, assign `"New Go
 Build incrementally. Don't scaffold ahead of what's asked — implement the current step, let me verify it builds and runs, then move on. When a decision is genuinely ambiguous, ask rather than guess. Prefer the simplest thing that works over clever abstractions.
 
 
-## Current single simple need:
+## Current Sprint:
+Goal: Flesh out GoalDetail view to show the Goal's title and detail above
+    and blow an add button one the left an Edit button on the right in an HStack
+    to toggle GoalDetail in and out of EditMode (the button transitions to Done)
+    and allow users to:
+    - Put MilestoneRow into Edit mode as well so the user can motifiy it's title and detail strings inline
+    - Delete a Milestone quickly with the trash button or delete button
+    - Reorder Milestones in the list within the goal
+    - Put the view back into non edit mode by tapping Done
+        - This commits the reordering of milestones in the data model
+        - This hides the trash and reorder buttons in MilestoneRow
+        - Trashing a milestone deletes it from the owning Goal, the store
+        - The Goal's text field for the title goes back to a Text to just show it, unless we can get away with a text field always and just hide the boundaries, taht will suffice too
+        - The Goal's detail string text field goes into "show only" non-edit mode, or we transition to a text, whichever works
+    
+Scope:
+Now that we have the base list of Goals in place, we are going to focus on the detail.
+The only view classes we will be touching are GoalDetail and MilestoneRow.
+We need a Text and a TextField for the Goal's title, and an if statement on editMode to determine which to show, as well as an Add filled circule button, colored blue, the theme color of Milestone (the theme color of Goal is purple), and let the user add new Milestones when GoalDetail is in edit mode, on the left below the Goals title and detail views, and then over on the right inline horizontally with the add milestone button is the Edit/Done button which puts the GoalDetail view into and out of edit mode.
+For Milestones we have Milestone Rows, which has a text on the right showing the Milestone order number, and to the right of that the title of the milestone. Below that we will show the detail of the milestone. When the user taps Edit and puts GoalDetail into editMode, the rows will reveal a trash button for editing, and a reorder button for reordering.
 
-I just want to replace the Text showing the creation date of the goal in GoalsView
-    with GoalHeader SwiftViews and their contained Goal data class object.
-    For now just set the title to "New Goal" when a goal is created in GoalsView.
-We need to update GoalHeader to add a VStack with two Text objects.
-    The top Text shows the Goal.title string with purple text color and larger font
-    The bottom Text shows the goal's creation date as a subtext in gray.
+So for Goal we are focused on the title and detail strings, setting those.
+For Milestone we need to focuse on title and detail strins, setting those.
+But no data model changesa are necessary.
+For GoalDetail, we are adding the Goal's title and detail, an add milestone button and edit/done button, and below that a list of MilestoneRows, which are the main targets of edting
+
+Design:
+The Goal Detail has a view for doing 4 things above, designed in this simple fashion:
+- An HStack at the top holding either the Text showing the title or a TextField to edit the title, and to the right the Edit button to put the GoalDetail view into edit mode and take it back out tapping Done. This also allows for the deletion, in-line editing of the Milestones in their MilestoneRow views below, and also reordering of those MilestoneRows, which is then disabled (the reorder and delete buttons on the right of the row disappear).
+- A TextArea below that maybe nested in an outer VStack to keep the HStack with the title and edit button and the more elaborate/spacious text field for defining the Goal's detail text description grouped together.
+- The List of MilestoneRow vies below. MilestoneRows contain the Goal's respective Milestones
+- An "Add Milestone" circular plus button, filled and colored blue
+- An Edit button 
+
+# Milestone
+
+# MilestoneRow
+Go with this simple design:
+VStack(spacing: 20) {
+    HStack(spacing: 12) {  
+        Text("milestone.orderNumber")
+        Spacer()
+        TextField() // for milestone.title
+    }
+    
+    TextArea() // formilestone.detail
+    
+}//end VStack
+

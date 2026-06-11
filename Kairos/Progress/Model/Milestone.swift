@@ -11,7 +11,7 @@ import SwiftData
 @Model
 final class Milestone {
     var title: String
-    var detail: String
+    var sortOrder: Int
     var creationDate: Date
     var dueDate: Date?
     var isComplete: Bool
@@ -24,14 +24,14 @@ final class Milestone {
 
     init(
         title: String,
-        detail: String = "",
+        sortOrder: Int = 0,
         creationDate: Date = .now,
         dueDate: Date? = nil,
         isComplete: Bool = false,
         completionDate: Date? = nil,
     ) {
         self.title = title
-        self.detail = detail
+        self.sortOrder = sortOrder
         self.creationDate = creationDate
         self.dueDate = dueDate
         self.isComplete = isComplete

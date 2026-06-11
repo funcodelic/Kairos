@@ -11,13 +11,24 @@
 // the Milestones within.
 
 import SwiftUI
+import SwiftData
 
 struct GoalHeader: View {
+    let goal: Goal
+
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(goal.title)
+                .foregroundStyle(.purple)
+                .font(.headline)
+            Text(goal.creationDate, format: Date.FormatStyle(date: .numeric, time: .omitted))
+                .foregroundStyle(.secondary)
+                .font(.caption)
+        }
     }
 }
 
 #Preview {
-    GoalHeader()
+    GoalHeader(goal: Goal(title: "New Goal"))
+        .modelContainer(for: Goal.self, inMemory: true)
 }

@@ -1,0 +1,167 @@
+//
+//  GoalDetailView.swift
+//  Kairos
+//
+//  Created by Troy Mulder on 6/10/26.
+//
+
+import SwiftUI
+import SwiftData
+
+// The right-hand detail pane for a selected Goal.
+// Shows the Goal's title and detail (editable in edit mode), an
+// Add-Milestone button and an Edit/Done toggle, and the list of
+// the Goal's Milestones as MilestoneRows (CRUD + reorder in edit mode).
+
+struct GoalDetailView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Bindable var goal: Goal
+
+    @State private var isEditing = false
+    @FocusState private var focusedMilestone: PersistentIdentifier?
+
+    // Milestones in the user's manual order.
+    private var orderedMilestones: [Milestone] {
+        goal.milestones.sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // Goal title
+            if isEditing {
+                TextField("Goal title", text: $goal.title.limited(to: 40))
+                    .textFieldStyle(.plain)
+                    .font(.title2.bold())
+                    .foregroundStyle(.purple)
+            } else {
+                Text(goal.title)
+                    .font(.title2.bold())
+                    .foregroundStyle(.purple)
+            }
+
+            // Goal detail
+            if isEditing {
+                TextField("Goal detail", text: $goal.detail.limited(to: 100), axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .lineLimit(2...5)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(goal.detail)
+                    .foregroundStyle(.secondary)
+            }
+
+            // Add Milestone + Edit/Done
+            HStack {
+                Button(action: addMilestone) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title)
+                        .foregroundStyle(isEditing ? .blue : .gray)
+                }
+                .buttonStyle(.plain)
+                .disabled(!isEditing)
+
+                Spacer()
+
+                Button(isEditing ? "Done" : "Edit") {
+                    isEditing.toggle()
+                }
+            }
+
+            Divider()
+
+            // Milestones
+            List {
+                ForEach(orderedMilestones) { milestone in
+                    MilestoneRow(
+                        milestone: milestone,
+                        isEditing: isEditing,
+                        focusedMilestone: $focusedMilestone,
+                        onDelete: { delete(milestone) }
+                    )
+                }
+                .onMove(perform: move)
+            }
+            .listStyle(.inset)
+        }
+        .padding()
+        .navigationTitle(goal.title)
+        // Publish "add milestone" to the scene so the ⇧⌘M menu command can target
+        // this Goal from anywhere in the window. Force edit mode on first so the new
+        // row's title field is visible and the cursor can land in it.
+        .focusedSceneValue(\.addMilestone, AddMilestoneAction {
+            isEditing = true
+            addMilestone()
+        })
+    }
+
+    // MARK: - Milestone mutations
+
+    private func addMilestone() {
+        let milestone = Milestone(title: "", sortOrder: goal.milestones.count)
+        modelContext.insert(milestone)
+        // Append through the observed relationship (not milestone.goal = goal) so
+        // SwiftUI sees the change to goal.milestones and refreshes the list immediately.
+        goal.milestones.append(milestone)
+        // Persist now so the milestone gets a permanent identifier. Otherwise its
+        // temporary id flips on the next autosave, which tears down and recreates the
+        // row mid-typing and drops keyboard focus.
+        try? modelContext.save()
+        // Drop the cursor straight into the new row's title field.
+        DispatchQueue.main.async {
+            focusedMilestone = milestone.persistentModelID
+        }
+    }
+
+    private func delete(_ milestone: Milestone) {
+        // Remove from the observed relationship first so the list refreshes
+        // immediately, then delete from the store.
+        goal.milestones.removeAll { $0 === milestone }
+        modelContext.delete(milestone)
+        // Re-pack sortOrder to 0..<n so the displayed numbers stay gap-free and the
+        // next add (which uses count as its sortOrder) can't collide with an existing one.
+        for (index, milestone) in orderedMilestones.enumerated() {
+            milestone.sortOrder = index
+        }
+    }
+
+    private func move(from source: IndexSet, to destination: Int) {
+        var ordered = orderedMilestones
+        ordered.move(fromOffsets: source, toOffset: destination)
+        for (index, milestone) in ordered.enumerated() {
+            milestone.sortOrder = index
+        }
+    }
+}
+
+// Enforces a hard character limit on a String binding: input past the
+// limit is dropped, so the field simply stops accepting characters.
+extension Binding where Value == String {
+    func limited(to limit: Int) -> Binding<String> {
+        Binding(
+            get: { wrappedValue },
+            set: { wrappedValue = String($0.prefix(limit)) }
+        )
+    }
+}
+
+// A closure the app-level "Add Milestone" menu command invokes to add a
+// milestone to whichever Goal is currently shown in the detail pane.
+struct AddMilestoneAction {
+    let perform: () -> Void
+}
+
+extension FocusedValues {
+    var addMilestone: AddMilestoneAction? {
+        get { self[AddMilestoneKey.self] }
+        set { self[AddMilestoneKey.self] = newValue }
+    }
+
+    private struct AddMilestoneKey: FocusedValueKey {
+        typealias Value = AddMilestoneAction
+    }
+}
+
+#Preview {
+    GoalDetailView(goal: Goal(title: "Get GoalDetail view up and running."))
+        .modelContainer(for: Goal.self, inMemory: true)
+}
