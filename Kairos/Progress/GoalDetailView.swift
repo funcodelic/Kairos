@@ -8,16 +8,12 @@
 import SwiftUI
 import SwiftData
 
-// The right-hand detail pane for a selected Goal.
-// Shows the Goal's title and detail (editable in edit mode), an
-// Add-Milestone button and an Edit/Done toggle, and the list of
-// the Goal's Milestones as MilestoneRows (CRUD + reorder in edit mode).
-
 struct GoalDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Bindable var goal: Goal
 
     @State private var isEditing = false
+    @State private var selectedMilestone: Milestone?
     @FocusState private var focusedMilestone: PersistentIdentifier?
 
     // Milestones in the user's manual order.
@@ -27,14 +23,20 @@ struct GoalDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // Goal title
-            if isEditing {
-                TextField("Goal title", text: $goal.title.limited(to: 40))
-                    .textFieldStyle(.plain)
-                    .font(.title2.bold())
-                    .foregroundStyle(.purple)
-            } else {
-                Text(goal.title)
+            // Goal title + total time worked (rolled up from all tasks)
+            HStack(alignment: .firstTextBaseline) {
+                if isEditing {
+                    TextField("Goal title", text: $goal.title.limited(to: 40))
+                        .textFieldStyle(.plain)
+                        .font(.title2.bold())
+                        .foregroundStyle(.purple)
+                } else {
+                    Text(goal.title)
+                        .font(.title2.bold())
+                        .foregroundStyle(.purple)
+                }
+                Spacer()
+                Text(goal.secondsWorkedString)
                     .font(.title2.bold())
                     .foregroundStyle(.purple)
             }
@@ -43,21 +45,23 @@ struct GoalDetailView: View {
             if isEditing {
                 TextField("Goal detail", text: $goal.detail.limited(to: 100), axis: .vertical)
                     .textFieldStyle(.plain)
-                    .lineLimit(2...5)
+                    .lineLimit(1...5)
                     .foregroundStyle(.secondary)
             } else {
                 Text(goal.detail)
                     .foregroundStyle(.secondary)
             }
 
-            // Add Milestone + Edit/Done
+            // Add Milestone — invisible until edit mode, but kept in the layout so the
+            // header height (and the divider below) don't jump when toggling Edit.
             HStack {
                 Button(action: addMilestone) {
                     Image(systemName: "plus.circle.fill")
                         .font(.title)
-                        .foregroundStyle(isEditing ? .blue : .gray)
+                        .foregroundStyle(.blue)
                 }
                 .buttonStyle(.plain)
+                .opacity(isEditing ? 1 : 0)
                 .disabled(!isEditing)
 
                 Spacer()
@@ -80,8 +84,13 @@ struct GoalDetailView: View {
                             onDelete: { delete(milestone) }
                         )
                     } else {
-                        // Non-edit rows navigate into the Milestone's Steps/Tasks.
-                        NavigationLink(value: milestone) {
+                        // Non-edit rows open the Milestone's detail. A Button (not a
+                        // NavigationLink) avoids the List's selection highlight flashing
+                        // blue on tap. navigationDestination(item:) clears the selection
+                        // automatically when you navigate back.
+                        Button {
+                            selectedMilestone = milestone
+                        } label: {
                             MilestoneRow(
                                 milestone: milestone,
                                 isEditing: isEditing,
@@ -89,6 +98,7 @@ struct GoalDetailView: View {
                                 onDelete: { delete(milestone) }
                             )
                         }
+                        .buttonStyle(.plain)
                     }
                 }
                 .onMove(perform: move)
@@ -97,7 +107,7 @@ struct GoalDetailView: View {
         }
         .padding()
         .navigationTitle(goal.title)
-        .navigationDestination(for: Milestone.self) { milestone in
+        .navigationDestination(item: $selectedMilestone) { milestone in
             MilestoneDetailView(milestone: milestone)
         }
         // Publish "add milestone" to the scene so the ⇧⌘M menu command can target

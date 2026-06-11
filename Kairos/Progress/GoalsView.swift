@@ -8,8 +8,7 @@
 import SwiftUI
 import SwiftData
 
-// The Main List of Goals (GoalHeader in Section Headers (views)
-// and the Milestones of each Goal as MilestoneRows
+// The Main List of Goals
 
 struct GoalsView: View {
     @Environment(\.modelContext) private var modelContext

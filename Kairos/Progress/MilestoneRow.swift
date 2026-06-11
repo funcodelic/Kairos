@@ -8,11 +8,6 @@
 import SwiftUI
 import SwiftData
 
-// A single Milestone within a Goal's detail list.
-// Normally shows just the title. In edit mode it reveals a drag
-// handle (reorder) and a trash button (delete), and the title
-// becomes inline-editable.
-
 struct MilestoneRow: View {
     @Bindable var milestone: Milestone
     let isEditing: Bool
@@ -45,13 +40,16 @@ struct MilestoneRow: View {
             } else {
                 Text(milestone.title)
                     .foregroundStyle(.blue)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(milestone.secondsWorkedString)
+                    .foregroundStyle(.blue)
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 }
 

@@ -48,32 +48,41 @@ Build incrementally. Don't scaffold ahead of what's asked — implement the curr
 
 
 ## Current Sprint:
-Goal: Flesh out MilestoneDetail to make it a list of Sections
+# Goal: Flesh out TaskItemDetail
+- Show the user the step and the task detail being worked on at the top
+- Show the Pomodoro timer view below that, and let the user play/pause the pomodoro while accruing the secondsWorked: Int of TaskItem, which we have to add to the model class.
 
-New Steps will be added to the selected Milestone with a similar
-HStack layout below the GoalDetail Goal title and detail fields:
-1) An add button that is disabled and gray when MilestoneDetailView is not in edit mode
-    and is Orange and filled when in edit mode, to add new Step sections with no rows
-2) A Spacer()
-3) An Edit/Done button to put the MilestoneDetailView into and out of edit mode
+# Design
 
-# StepSectionHeaderView
-The Sections are StepSectionHeaderViews with the following laid out horizontally:
-1) If in editing mode, a reorder 3 lines image to reorder the Step/Section among steps
-2) If in editing mode, an filled Add circle colored Red for adding new Tasks in the Step
-3) The order number of the Step, always shown
-4) Either the Text showing the Step detail, or a TextField to edit it in editing mode
-5) In Edit mode, a trash button to delete the Step (and its TaskItems by cascading)
+# PomodoroTimer
+This is the view that holds the timer coundown ring, counting down to 30 minutes.
+We could add an onTick() closure to pass it so that every tick lets us add to the task's time, or we could keep track of the time passed in our own variable and add it to the task passed in on exit for greater efficiency, so the valeeus in all the earlier views of the earlier class data model objects, Goal and Milestone and Step, don't all get updated earlier in the navigation stack. I think this is the most efficent way.
 
+
+
+# TaskItem
+TaskItem needs a new Int variable to accruew the time worked on it, lets call it:
+secondsWorked: Int.
+Add the helper methods needed for TaskItemRow as extensions methods on TaskItem
+- minutesWorkedString (shows 30m, 45m, or 1h 15m for over an hour)
+- secondsWorkedString (shows only 13s for under a minute, 14m 3s, for under an hour,
+    and 1h 4m 32s for over an hour)
+- secondsWorked, the actual value of seconds worked as an Int, to be aggregated later up the chain, but not this sprint!
 
 # TaskItemRow
-The row for Tasks works just like MilestoneRow
+TaskItemRow needs to display the minutesWorkedString, which returns only minutes,
+not seconds, and shows hours, too, if minutes dribble over into hours for the task
+30m, 45m for less than an hour
+1h0m, 1h15m, 20h2m for anything over an hour
 
-1) If in edit mode, it shows 3 line ssytem image for reordering
-2) It displays the task item order number in a text always, plus 1
-3) It shows Text for the Task detail string, or a TextField
-when MilestoneDetailView is in editing mode, and the orderNumber is updated when dragged
-4) It shows a trash button in edit mode to delete the TaskItem
+Let's add a Text to the right of the Task's detail for the time, in orange text,
+at the end of the HStack
+
+
+# Scope
+Don't get ambitious and mess with Goal, Milestone, or Step. Just focuson the TaskItem,
+TaskItemRow, TaskItemDetailView, and PomodoroTimer for this sprint.
+
 
 
 

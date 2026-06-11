@@ -11,6 +11,10 @@ import UserNotifications
 import Combine
 
 struct PomodoroTimer: View {
+    // Called once per elapsed second while running, so an owner can accrue
+    // worked time without this timer knowing anything about it.
+    var onSecondElapsed: () -> Void = {}
+
     @Environment(\.modelContext) private var context
 
     private let duration: TimeInterval = 30 * 60
@@ -22,6 +26,10 @@ struct PomodoroTimer: View {
 
     // The persisted session (created on first start)
     @State private var session: Pomodoro?
+
+    // Whole seconds already reported to onSecondElapsed for the current run,
+    // kept in lockstep with the on-screen countdown's floored value.
+    @State private var reportedSeconds = 0
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -75,7 +83,16 @@ struct PomodoroTimer: View {
         }
         .onReceive(ticker) { date in
             now = date
-            if isRunning, remaining == 0 { complete() }
+            if isRunning {
+                // Report seconds to match the on-screen countdown exactly: advance
+                // as the floored remaining ticks down, not once per raw ticker fire.
+                let shown = Int(duration) - Int(remaining)
+                while reportedSeconds < shown {
+                    onSecondElapsed()
+                    reportedSeconds += 1
+                }
+                if remaining == 0 { complete() }
+            }
         }
         .onAppear {
             UNUserNotificationCenter.current()
@@ -129,6 +146,7 @@ struct PomodoroTimer: View {
         // Reset for a fresh session
         remainingAtPause = duration
         session = nil
+        reportedSeconds = 0
     }
 
     private func complete() {
@@ -139,6 +157,7 @@ struct PomodoroTimer: View {
         // session stays persisted; reset local state for next run
         session = nil
         remainingAtPause = duration
+        reportedSeconds = 0
     }
 
     private var secondsElapsed: Int { Int(duration - remaining) }

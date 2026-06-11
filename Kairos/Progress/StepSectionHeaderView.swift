@@ -8,21 +8,6 @@
 import SwiftUI
 import SwiftData
 
-// Section-header row representing a single Step in the Progress tree:
-// Goal > Milestone > Step > TaskItem. It owns one Step; its TaskItemRows
-// render as the rows beneath it.
-//
-// Horizontal layout (per the sprint spec), left to right:
-//   1) Edit mode only — up/down buttons to move the Step among its siblings
-//      (List can't drag-reorder Sections, so we nudge sortOrder instead)
-//   2) Edit mode only — filled add-circle (red) to add a TaskItem to this Step
-//   3) Always — the Step's order number (sortOrder + 1)
-//   4) The Step detail: a Text, or a TextField in edit mode
-//   5) Edit mode only — trash button to delete the Step (cascades to its TaskItems)
-//
-// Section expand/collapse (the chevron) is handled later, at the
-// MilestoneDetailView integration step where the Sections live.
-
 struct StepSectionHeaderView: View {
     @Bindable var step: Step
     let isEditing: Bool
@@ -77,6 +62,10 @@ struct StepSectionHeaderView: View {
 
             Spacer()
 
+            // Total time worked across this Step's tasks.
+            Text(step.secondsWorkedString)
+                .foregroundStyle(.orange)
+
             // 5) Delete the Step (and its TaskItems via cascade).
             if isEditing {
                 Button(role: .destructive, action: onDelete) {
@@ -84,6 +73,12 @@ struct StepSectionHeaderView: View {
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.red)
+            } else {
+                // Invisible stand-in for TaskItemRow's chevron, so the Step's worked
+                // time lines up vertically with the tasks' worked times below it.
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .hidden()
             }
         }
         .padding(.vertical, 8)

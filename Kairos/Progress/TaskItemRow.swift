@@ -8,16 +8,6 @@
 import SwiftUI
 import SwiftData
 
-// A single TaskItem row, owned by a Step. Works just like MilestoneRow,
-// with TaskItem instead of Milestone and no add button.
-//
-// Horizontal layout, left to right:
-//   1) Edit mode only — reorder handle (line.3.horizontal); dragging updates sortOrder
-//   2) Always — the Task's order number (sortOrder + 1)
-//   3) The Task detail: a Text, or a TextField in edit mode (focusable, so a
-//      freshly added Task can be typed into immediately)
-//   4) Edit mode only — trash button to delete the TaskItem
-
 struct TaskItemRow: View {
     @Bindable var task: TaskItem
     let isEditing: Bool
@@ -50,10 +40,17 @@ struct TaskItemRow: View {
             } else {
                 Text(task.detail)
                     .foregroundStyle(.red)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(task.secondsWorkedString)
+                    .foregroundStyle(.red)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 8) // verticle space
+        .padding(.leading, 20) // indent task rows
+        .contentShape(Rectangle())
     }
 }
 

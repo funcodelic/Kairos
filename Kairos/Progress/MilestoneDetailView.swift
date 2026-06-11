@@ -4,13 +4,7 @@
 //
 //  Created by Troy Mulder on 6/10/26.
 //
-
-// This view shows the Milestone in blue text, with the mileston's goal
-// above it in gray, to give the Milestone more focus from the Step/Task standpoint.
 //
-// Then below that is the List of Step/TaskItem sections
-// Where the section headers are StepSectionHeaderView views
-// and the rows being TaskItemRows.
 
 import SwiftUI
 import SwiftData
@@ -20,6 +14,7 @@ struct MilestoneDetailView: View {
     let milestone: Milestone
 
     @State private var isEditing = false
+    @State private var selectedTask: TaskItem?
     @FocusState private var focusedID: PersistentIdentifier?
 
     var body: some View {
@@ -36,15 +31,16 @@ struct MilestoneDetailView: View {
                 .font(.title.bold())
                 .foregroundStyle(.blue)
 
-            // Add Step + Edit/Done — mirrors GoalDetailView's milestone controls,
-            // in Step's orange theme.
+            // Add Step — invisible until edit mode, but kept in the layout so the
+            // header height (and the divider below) don't jump. Step's orange theme.
             HStack {
                 Button(action: addStep) {
                     Image(systemName: "plus.circle.fill")
                         .font(.title)
-                        .foregroundStyle(isEditing ? .orange : .gray)
+                        .foregroundStyle(.orange)
                 }
                 .buttonStyle(.plain)
+                .opacity(isEditing ? 1 : 0)
                 .disabled(!isEditing)
 
                 Spacer()
@@ -62,12 +58,31 @@ struct MilestoneDetailView: View {
                 ForEach(orderedSteps) { step in
                     Section {
                         ForEach(orderedTasks(of: step)) { task in
-                            TaskItemRow(
-                                task: task,
-                                isEditing: isEditing,
-                                focusedTask: $focusedID,
-                                onDelete: { deleteTask(task) }
-                            )
+                            if isEditing {
+                                TaskItemRow(
+                                    task: task,
+                                    isEditing: isEditing,
+                                    focusedTask: $focusedID,
+                                    onDelete: { deleteTask(task) }
+                                )
+                            } else {
+                                // Non-edit rows open the Task's detail. A Button (not a
+                                // NavigationLink) avoids the List keeping the row "selected"
+                                // after you return — which left it highlighted and blocked
+                                // reopening it in one click. navigationDestination(item:)
+                                // clears selectedTask automatically when you navigate back.
+                                Button {
+                                    selectedTask = task
+                                } label: {
+                                    TaskItemRow(
+                                        task: task,
+                                        isEditing: isEditing,
+                                        focusedTask: $focusedID,
+                                        onDelete: { deleteTask(task) }
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                         .onMove { moveTasks(in: step, from: $0, to: $1) }
                     } header: {
@@ -83,9 +98,13 @@ struct MilestoneDetailView: View {
                     }
                 }
             }
+            .listStyle(.plain)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
+        .navigationDestination(item: $selectedTask) { task in
+            TaskItemDetailView(task: task)
+        }
     }
 
     // MARK: - Ordering

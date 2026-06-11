@@ -5,11 +5,6 @@
 //  Created by Troy Mulder on 6/8/26.
 //
 
-// With Goals and their Milestones being achieved less often,
-// and both having title strings, I want to show them as Sections
-// with Goals being the header and the user can expand and collapse
-// the Milestones within.
-
 import SwiftUI
 import SwiftData
 

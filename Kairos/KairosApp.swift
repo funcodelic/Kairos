@@ -12,7 +12,7 @@ import SwiftData
 struct KairosApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Pomodoro.self, Goal.self
+            Pomodoro.self, Goal.self, Milestone.self, Step.self, TaskItem.self
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
