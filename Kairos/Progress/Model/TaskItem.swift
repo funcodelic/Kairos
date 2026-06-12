@@ -15,6 +15,7 @@ final class TaskItem {
     var secondsWorked: Int   // total focused time logged against this task
     var creationDate: Date
     var completionDate: Date?
+    var isComplete: Bool
 
     var step: Step?   // inverse → Step.tasks
 
@@ -23,12 +24,14 @@ final class TaskItem {
         sortOrder: Int = 0,
         secondsWorked: Int = 0,
         creationDate: Date = .now,
-        completionDate: Date? = nil
+        completionDate: Date? = nil,
+        isComplete: Bool = false
     ) {
         self.detail = detail
         self.sortOrder = sortOrder
         self.secondsWorked = secondsWorked
         self.creationDate = creationDate
         self.completionDate = completionDate
+        self.isComplete = isComplete
     }
 }

@@ -41,6 +41,10 @@ struct TaskItemRow: View {
                 Text(task.detail)
                     .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if task.isComplete {
+                    Text("Complete")
+                        .foregroundStyle(.red)
+                }
                 Text(task.secondsWorkedString)
                     .foregroundStyle(.red)
                 Image(systemName: "chevron.right")

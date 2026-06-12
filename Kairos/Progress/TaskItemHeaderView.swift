@@ -18,6 +18,9 @@ struct TaskItemHeaderView: View {
     let taskDetail: String
     let baseSeconds: Int
     let session: WorkSession
+    
+    
+    
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -33,7 +36,7 @@ struct TaskItemHeaderView: View {
                     .foregroundStyle(.white)
                 Spacer()
                 Text(WorkedTime.full(baseSeconds + session.seconds))
-                    .font(.title3)
+                    .font(.title)
                     .monospacedDigit()
                     .foregroundStyle(.white)
             }

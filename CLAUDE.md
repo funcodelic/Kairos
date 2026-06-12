@@ -49,40 +49,37 @@ Build incrementally. Don't scaffold ahead of what's asked — implement the curr
 
 ## Current Sprint:
 # Goal: Flesh out TaskItemDetail
-- Show the user the step and the task detail being worked on at the top
-- Show the Pomodoro timer view below that, and let the user play/pause the pomodoro while accruing the secondsWorked: Int of TaskItem, which we have to add to the model class.
+- Give the user a way to complete the current TaskItem being worked on in TaskItemDetailView
+- Reflect the task item is complete with "Complete" to the right of its detail in TaskItemRow
 
 # Design
 
-# PomodoroTimer
-This is the view that holds the timer coundown ring, counting down to 30 minutes.
-We could add an onTick() closure to pass it so that every tick lets us add to the task's time, or we could keep track of the time passed in our own variable and add it to the task passed in on exit for greater efficiency, so the valeeus in all the earlier views of the earlier class data model objects, Goal and Milestone and Step, don't all get updated earlier in the navigation stack. I think this is the most efficent way.
-
-
-
 # TaskItem
-TaskItem needs a new Int variable to accruew the time worked on it, lets call it:
-secondsWorked: Int.
-Add the helper methods needed for TaskItemRow as extensions methods on TaskItem
-- minutesWorkedString (shows 30m, 45m, or 1h 15m for over an hour)
-- secondsWorkedString (shows only 13s for under a minute, 14m 3s, for under an hour,
-    and 1h 4m 32s for over an hour)
-- secondsWorked, the actual value of seconds worked as an Int, to be aggregated later up the chain, but not this sprint!
+We need to add an isComplete to the model.
 
 # TaskItemRow
-TaskItemRow needs to display the minutesWorkedString, which returns only minutes,
-not seconds, and shows hours, too, if minutes dribble over into hours for the task
-30m, 45m for less than an hour
-1h0m, 1h15m, 20h2m for anything over an hour
+We need to put the task item status in a separate task, say "Complete" to the right of the task item detail text/textfield, only when it is complete, for now.
 
-Let's add a Text to the right of the Task's detail for the time, in orange text,
-at the end of the HStack
-
+# TaskItemDetailView
+- Show a "Complete Task" button below the TaskItem detail text in TaskItemDetailView.
+    - Only show it when the button says "resume", not when it says pause, or when the pomodoro timer completes. The user either completes the chosent task after a little more work before the pomodoro timer goes off, or after the timer goes off.
+- Show an alert to confirm the completion, and set the new varaible TaskItem.isComplete to true if confirmed.
+- Make the Alert message in TaskItemDetailView look like this
+    - Message above should read "Complete Task: 'taskItem.detail string' ?"
+    - Cancel and Confirm on the bottom, where Confirm sets taskItem.isComplete = true, and Cancel does nothing, both dismiss the alert.
 
 # Scope
 Don't get ambitious and mess with Goal, Milestone, or Step. Just focuson the TaskItem,
 TaskItemRow, TaskItemDetailView, and PomodoroTimer for this sprint.
 
 
+# Done
+Done Criteria:
+We are done when the user can see a Complete Task button below the task name in the header of TaskItemDetailView
+- When the user taps the button, an Alert should appear both to confirm and make the process not so "willy-nilly" feeling, but to add a litle pomp and circumstance, just the minim amount for completing a task.
+- The Alert sheet works
+- Returning to MilestoneDetailView showing the Steps and the TaskItemRows, the completed TaskItems show "Complete" to the right of the task item detail text/textfield
 
+
+    
 

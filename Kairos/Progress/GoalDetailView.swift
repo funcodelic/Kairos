@@ -15,6 +15,7 @@ struct GoalDetailView: View {
     @State private var isEditing = false
     @State private var selectedMilestone: Milestone?
     @FocusState private var focusedMilestone: PersistentIdentifier?
+    @FocusState private var titleFocused: Bool
 
     // Milestones in the user's manual order.
     private var orderedMilestones: [Milestone] {
@@ -23,33 +24,44 @@ struct GoalDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // Goal title + total time worked (rolled up from all tasks)
-            HStack(alignment: .firstTextBaseline) {
-                if isEditing {
-                    TextField("Goal title", text: $goal.title.limited(to: 40))
-                        .textFieldStyle(.plain)
-                        .font(.title2.bold())
-                        .foregroundStyle(.purple)
-                } else {
-                    Text(goal.title)
+            // Goal title — labeled, with the rolled-up total on the right.
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Goal:")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline) {
+                    if isEditing {
+                        TextField("Goal title", text: $goal.title.limited(to: 40))
+                            .textFieldStyle(.plain)
+                            .font(.title2.bold())
+                            .foregroundStyle(.purple)
+                            .focused($titleFocused)
+                    } else {
+                        Text(goal.title)
+                            .font(.title2.bold())
+                            .foregroundStyle(.purple)
+                    }
+                    Spacer()
+                    Text(goal.secondsWorkedString)
                         .font(.title2.bold())
                         .foregroundStyle(.purple)
                 }
-                Spacer()
-                Text(goal.secondsWorkedString)
-                    .font(.title2.bold())
-                    .foregroundStyle(.purple)
             }
 
-            // Goal detail
-            if isEditing {
-                TextField("Goal detail", text: $goal.detail.limited(to: 100), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .lineLimit(1...5)
+            // Goal detail — labeled.
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Detail:")
+                    .font(.caption)
                     .foregroundStyle(.secondary)
-            } else {
-                Text(goal.detail)
-                    .foregroundStyle(.secondary)
+                if isEditing {
+                    TextField("Goal detail", text: $goal.detail.limited(to: 100), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .lineLimit(1...5)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(goal.detail)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             // Add Milestone — invisible until edit mode, but kept in the layout so the
@@ -117,6 +129,15 @@ struct GoalDetailView: View {
             isEditing = true
             addMilestone()
         })
+        // Open unnamed goals straight into edit mode with the cursor in the title
+        // field. Uses onChange(initial:) rather than onAppear because switching the
+        // selected goal reuses this same view, so onAppear wouldn't fire again.
+        .onChange(of: goal.persistentModelID, initial: true) {
+            isEditing = goal.title.isEmpty
+            if goal.title.isEmpty {
+                DispatchQueue.main.async { titleFocused = true }
+            }
+        }
     }
 
     // MARK: - Milestone mutations

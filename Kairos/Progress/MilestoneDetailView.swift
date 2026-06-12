@@ -103,7 +103,7 @@ struct MilestoneDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
         .navigationDestination(item: $selectedTask) { task in
-            TaskItemDetailView(task: task)
+            TaskPomodoroView(task: task)
         }
     }
 

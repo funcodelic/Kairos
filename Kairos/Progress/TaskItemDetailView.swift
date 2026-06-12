@@ -25,13 +25,20 @@ struct TaskItemDetailView: View {
     @State private var session = WorkSession()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 18) {
             TaskItemHeaderView(
                 stepDetail: task.step?.detail,
                 taskDetail: task.detail,
                 baseSeconds: task.secondsWorked,
                 session: session
             )
+
+            // Blue (not the task's red theme) to keep this work view calm.
+            Button("Complete Task") {
+                completeTask()
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.blue)
 
             Divider()
 
@@ -45,6 +52,11 @@ struct TaskItemDetailView: View {
             session.seconds = 0
             try? modelContext.save()
         }
+    }
+
+    private func completeTask() {
+        task.isComplete = true
+        try? modelContext.save()
     }
 }
 

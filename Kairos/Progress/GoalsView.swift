@@ -44,9 +44,14 @@ struct GoalsView: View {
     }
 
     private func addGoal() {
+        let newGoal = Goal(title: "")
+        modelContext.insert(newGoal)
+        // Persist now so it has a stable id (so selection/focus don't break when its
+        // temporary id flips on autosave), then select it. Empty-titled, GoalDetailView
+        // opens it in edit mode with the cursor in the title field.
+        try? modelContext.save()
         withAnimation {
-            let newGoal = Goal(title: "New Goal")
-            modelContext.insert(newGoal)
+            selectedGoal = newGoal
         }
     }
 
