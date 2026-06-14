@@ -41,24 +41,23 @@ struct MilestoneRow: View {
             // Spacer
             Spacer()
             
-            // Milestone Completion button/text
-            if isCompletable || milestone.isComplete {
-                if milestone.isComplete {
-                    Text("Complete")
-                        .foregroundStyle(.blue)
-                } else {
-                    Button("Complete Me!") {
-                        milestone.isComplete = true
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.blue)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(.blue, lineWidth: 1)
-                    }
+            // Milestone Completion button/status text
+            if isCompletable {
+                Button("Complete") {
+                    milestone.isComplete = true
+                    milestone.completionDate = Date.now
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(.blue)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(.blue, lineWidth: 1)
+                }
+            } else {
+                Text(milestoneStatusString())
+                    .foregroundStyle(.blue)
             }
             
             // Total time accrued working on the milestone
@@ -88,6 +87,25 @@ struct MilestoneRow: View {
         !milestone.isComplete &&
         !milestone.steps.isEmpty &&
         milestone.steps.allSatisfy { $0.isComplete }
+    }
+    
+    private func milestoneStatusString() -> String {
+        var statusString = "Created"
+        
+        if milestone.startDate == nil {
+            statusString = "Idle"
+            
+            if !milestone.steps.isEmpty {
+                statusString = "Defined"
+            }
+        }
+        else if !milestone.isComplete {
+            statusString = "In Progress"
+        } else {
+            statusString = "Complete"
+        }
+        
+        return statusString
     }
 }
 

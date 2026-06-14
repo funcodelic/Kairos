@@ -75,8 +75,9 @@ struct StepSectionHeaderView: View {
                     Text("Complete")
                         .foregroundStyle(.orange)
                 } else {
-                    Button("Complete Me!") {
+                    Button("Complete") {
                         step.isComplete = true
+                        step.completionDate = Date.now
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.orange)

@@ -12,14 +12,15 @@ struct GoalHeader: View {
     let goal: Goal
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(goal.title)
                 .foregroundStyle(.purple)
                 .font(.title2)
-            Text(goal.isComplete ? "Complete" : "In Progress")
-                .foregroundStyle(goal.isComplete ? .purple : .secondary)
+            Text(goal.goalStatusString())
+                .foregroundStyle(.secondary)
                 .font(.body)
         }
+        .padding(.vertical, 6)
     }
 }
 

@@ -24,6 +24,7 @@ struct GoalsView: View {
                 }
                 .onDelete(perform: deleteGoals)
             }
+            .listStyle(.inset)
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
             .toolbar {
                 ToolbarItem {

@@ -49,24 +49,23 @@ struct GoalDetailView: View {
                         // Spacer
                         Spacer()
                         
-                        // Goal Completion button/text
-                        if isCompletable || goal.isComplete {
-                            if goal.isComplete {
-                                Text("Complete")
-                                    .foregroundStyle(.purple)
-                            } else {
-                                Button("Complete Me!") {
-                                    goal.isComplete = true
-                                }
-                                .buttonStyle(.plain)
-                                .foregroundStyle(.purple)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(.purple, lineWidth: 1)
-                                }
+                        // Goal Completion button/Status text
+                        if isCompletable {
+                            Button("Accomplish") {
+                                goal.isComplete = true
+                                goal.completionDate = Date.now
                             }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.purple)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(.purple, lineWidth: 1)
+                            }
+                        } else {
+                            Text(goal.goalStatusString())
+                                .foregroundStyle(.purple)
                         }
                         
                         // Accrued time working toward the goal

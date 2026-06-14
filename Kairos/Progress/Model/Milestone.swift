@@ -14,6 +14,7 @@ final class Milestone {
     var sortOrder: Int
     var creationDate: Date
     var dueDate: Date?
+    var startDate: Date?
     var isComplete: Bool
     var completionDate: Date?
 
@@ -27,6 +28,7 @@ final class Milestone {
         sortOrder: Int = 0,
         creationDate: Date = .now,
         dueDate: Date? = nil,
+        startDate: Date? = nil,
         isComplete: Bool = false,
         completionDate: Date? = nil,
     ) {
@@ -34,6 +36,7 @@ final class Milestone {
         self.sortOrder = sortOrder
         self.creationDate = creationDate
         self.dueDate = dueDate
+        self.startDate = startDate
         self.isComplete = isComplete
         self.completionDate = completionDate
     }

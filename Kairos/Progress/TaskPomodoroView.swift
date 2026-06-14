@@ -84,7 +84,11 @@ struct TaskPomodoroView: View {
             HStack(spacing: 8) {
                 Toggle("", isOn: Binding(
                     get: { task.isComplete },
-                    set: { task.isComplete = $0; try? modelContext.save() }
+                    set: {
+                        task.isComplete = $0
+                        if $0 { task.completionDate = Date.now }
+                        try? modelContext.save()
+                    }
                 ))
                 .labelsHidden()
 
@@ -161,12 +165,38 @@ struct TaskPomodoroView: View {
         }
         .frame(maxWidth: .infinity)
     }
+    
+    // MARK: - Set the Goal and Milestone start times
+    
+    private func setTreeStartTimes() {
+        // Get the milestone of the task being worked on
+        if let milestone = task.step?.milestone {
+            // Set its start date if it hasn't already been set
+            if milestone.startDate == nil {
+                milestone.startDate = Date.now
+            }
+            
+            // Get the goal of the task being worked on
+            if let goal = milestone.goal {
+                // Set its start date if it hasn't already been set
+                if goal.startDate == nil {
+                    goal.startDate = Date.now
+                }
+            }
+        }
+
+        // Persist the start times immediately so they survive a force-quit, before
+        // the timer starts ticking. No worked time has accrued yet, so this only
+        // flushes the startDate writes.
+        try? modelContext.save()
+    }
 
     // MARK: - Timer control
 
     private func toggle() {
         switch phase {
-        case .idle, .paused: play()
+        case .idle:          setTreeStartTimes(); play()   // first play this session
+        case .paused:        play()
         case .running:       pause()
         case .complete:      restart()
         }
