@@ -16,8 +16,8 @@ struct GoalHeader: View {
             Text(goal.title)
                 .foregroundStyle(.purple)
                 .font(.title2)
-            Text(goal.creationDate, format: Date.FormatStyle(date: .numeric, time: .omitted))
-                .foregroundStyle(.secondary)
+            Text(goal.isComplete ? "Complete" : "In Progress")
+                .foregroundStyle(goal.isComplete ? .purple : .secondary)
                 .font(.body)
         }
     }

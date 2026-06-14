@@ -14,6 +14,7 @@ final class Step {
     var sortOrder: Int   // hidden — persists the user's manual ordering within a Milestone
     var creationDate: Date
     var completionDate: Date?
+    var isComplete: Bool
 
     var milestone: Milestone?   // inverse → Milestone.steps
 
@@ -24,11 +25,13 @@ final class Step {
         detail: String,
         sortOrder: Int = 0,
         creationDate: Date = .now,
-        completionDate: Date? = nil
+        completionDate: Date? = nil,
+        isComplete: Bool = false
     ) {
         self.detail = detail
         self.sortOrder = sortOrder
         self.creationDate = creationDate
         self.completionDate = completionDate
+        self.isComplete = isComplete
     }
 }

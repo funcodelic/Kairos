@@ -12,10 +12,15 @@ struct StepSectionHeaderView: View {
     @Bindable var step: Step
     let isEditing: Bool
     @FocusState.Binding var focusedStep: PersistentIdentifier?
-    let onMoveUp: (() -> Void)?      // nil at the top — button disabled
-    let onMoveDown: (() -> Void)?    // nil at the bottom — button disabled
+    let onMoveUp: (() -> Void)?      // nil at the top
+    let onMoveDown: (() -> Void)?    // nil at the bottom
     let onAddTask: () -> Void
     let onDelete: () -> Void
+
+    // True once every TaskItem in this Step is complete
+    private var isCompletable: Bool {
+        !step.isComplete && !step.tasks.isEmpty && step.tasks.allSatisfy { $0.isComplete }
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -63,6 +68,26 @@ struct StepSectionHeaderView: View {
             }
 
             Spacer()
+            
+            // Step Completion button/text
+            if isCompletable || step.isComplete {
+                if step.isComplete {
+                    Text("Complete")
+                        .foregroundStyle(.orange)
+                } else {
+                    Button("Complete Me!") {
+                        step.isComplete = true
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(.orange, lineWidth: 1)
+                    }
+                }
+            }
 
             // Total time worked across this Step's tasks.
             Text(step.secondsWorkedString)

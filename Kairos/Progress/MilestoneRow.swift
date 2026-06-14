@@ -16,33 +16,64 @@ struct MilestoneRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            // Reorder handle in edit mode
             if isEditing {
                 Image(systemName: "line.3.horizontal")
                     .foregroundStyle(.secondary)
             }
 
+            // Milestone order number
             Text("\(milestone.sortOrder + 1)")
                 .foregroundStyle(.white)
 
+            // TextField or Text of the milestone detail
             if isEditing {
                 TextField("Milestone", text: $milestone.title.limited(to: 60))
                     .textFieldStyle(.plain)
                     .foregroundStyle(.blue)
                     .focused($focusedMilestone, equals: milestone.persistentModelID)
-
-                Spacer()
-
+            } else {
+                Text(milestone.title)
+                    .foregroundStyle(.blue)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            
+            // Spacer
+            Spacer()
+            
+            // Milestone Completion button/text
+            if isCompletable || milestone.isComplete {
+                if milestone.isComplete {
+                    Text("Complete")
+                        .foregroundStyle(.blue)
+                } else {
+                    Button("Complete Me!") {
+                        milestone.isComplete = true
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.blue)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(.blue, lineWidth: 1)
+                    }
+                }
+            }
+            
+            // Total time accrued working on the milestone
+            Text(milestone.secondsWorkedString)
+                .foregroundStyle(.blue)
+            
+            // Trash button to delete the milestone in edit mode
+            // OR the chevron button for selecting the milestone
+            if isEditing {
                 Button(role: .destructive, action: onDelete) {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.red)
             } else {
-                Text(milestone.title)
-                    .foregroundStyle(.blue)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(milestone.secondsWorkedString)
-                    .foregroundStyle(.blue)
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -51,6 +82,12 @@ struct MilestoneRow: View {
         .font(.title2)
         .padding(.vertical, 12)
         .contentShape(Rectangle())
+    }
+    
+    private var isCompletable: Bool {
+        !milestone.isComplete &&
+        !milestone.steps.isEmpty &&
+        milestone.steps.allSatisfy { $0.isComplete }
     }
 }
 

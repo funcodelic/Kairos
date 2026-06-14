@@ -24,52 +24,81 @@ struct GoalDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Goal title with the rolled-up total on the right
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Goal:")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 20) {
+                // Goal title with the rolled-up total on the right
+                VStack(alignment: .leading, spacing: 6) {
+                    // Goal: header
+                    Text("Goal:")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    
+                    // Goal title/status/time worked field
+                    HStack(alignment: .firstTextBaseline) {
+                        // Goal title text field/text
+                        if isEditing {
+                            TextField("Goal title", text: $goal.title.limited(to: 40))
+                                .textFieldStyle(.plain)
+                            //.font(.title2.bold())
+                                .foregroundStyle(.purple)
+                                .focused($titleFocused)
+                        } else {
+                            Text(goal.title)
+                                .foregroundStyle(.purple)
+                        }
+                        
+                        // Spacer
+                        Spacer()
+                        
+                        // Goal Completion button/text
+                        if isCompletable || goal.isComplete {
+                            if goal.isComplete {
+                                Text("Complete")
+                                    .foregroundStyle(.purple)
+                            } else {
+                                Button("Complete Me!") {
+                                    goal.isComplete = true
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.purple)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .stroke(.purple, lineWidth: 1)
+                                }
+                            }
+                        }
+                        
+                        // Accrued time working toward the goal
+                        Text(goal.secondsWorkedString)
+                            .foregroundStyle(.purple)
+                    }//end Goal Title HStack
+                }//end Goal Title VStack
+                .font(.title.bold())
+                
+                // Goal detail
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Detail:")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     if isEditing {
-                        TextField("Goal title", text: $goal.title.limited(to: 40))
+                        TextField("Goal detail", text: $goal.detail.limited(to: 100), axis: .vertical)
                             .textFieldStyle(.plain)
-                            //.font(.title2.bold())
-                            .foregroundStyle(.purple)
-                            .focused($titleFocused)
+                            .lineLimit(1...5)
+                            .foregroundStyle(.secondary)
                     } else {
-                        Text(goal.title)
-                            //.font(.title2.bold())
-                            .foregroundStyle(.purple)
+                        Text(goal.detail)
+                            .foregroundStyle(.secondary)
                     }
-                    Spacer()
-                    Text(goal.secondsWorkedString)
-                        //.font(.title2.bold())
-                        .foregroundStyle(.purple)
-                }
+                }//end Goal Detail VStack
+                .font(.title2)
+                .padding(.bottom, 10)
             }
-            .font(.title.bold())
-
-            // Goal detail
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Detail:")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if isEditing {
-                    TextField("Goal detail", text: $goal.detail.limited(to: 100), axis: .vertical)
-                        .textFieldStyle(.plain)
-                        .lineLimit(1...5)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(goal.detail)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .font(.title2)
-            .padding(.bottom, 10)
 
             // Add Milestone — invisible until edit mode, but kept in the layout so the
             // header height (and the divider below) don't jump when toggling Edit.
             HStack {
+                // Add Milestone button
                 if isEditing {
                     Button(action: addMilestone) {
                         Image(systemName: "plus.circle.fill")
@@ -85,8 +114,10 @@ struct GoalDetailView: View {
                     .font(.title)
                     .foregroundStyle(.blue)
 
+                // Spacer
                 Spacer()
 
+                // Edit/Done button
                 Button(isEditing ? "Done" : "Edit") {
                     isEditing.toggle()
                 }
@@ -184,6 +215,12 @@ struct GoalDetailView: View {
         for (index, milestone) in ordered.enumerated() {
             milestone.sortOrder = index
         }
+    }
+    
+    private var isCompletable: Bool {
+        !goal.isComplete &&
+        !goal.milestones.isEmpty &&
+        goal.milestones.allSatisfy { $0.isComplete }
     }
 }
 
