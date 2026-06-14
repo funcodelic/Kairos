@@ -23,8 +23,8 @@ struct GoalDetailView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Goal title — labeled, with the rolled-up total on the right.
+        VStack(alignment: .leading, spacing: 8) {
+            // Goal title with the rolled-up total on the right
             VStack(alignment: .leading, spacing: 6) {
                 Text("Goal:")
                     .font(.caption)
@@ -33,22 +33,23 @@ struct GoalDetailView: View {
                     if isEditing {
                         TextField("Goal title", text: $goal.title.limited(to: 40))
                             .textFieldStyle(.plain)
-                            .font(.title2.bold())
+                            //.font(.title2.bold())
                             .foregroundStyle(.purple)
                             .focused($titleFocused)
                     } else {
                         Text(goal.title)
-                            .font(.title2.bold())
+                            //.font(.title2.bold())
                             .foregroundStyle(.purple)
                     }
                     Spacer()
                     Text(goal.secondsWorkedString)
-                        .font(.title2.bold())
+                        //.font(.title2.bold())
                         .foregroundStyle(.purple)
                 }
             }
+            .font(.title.bold())
 
-            // Goal detail — labeled.
+            // Goal detail
             VStack(alignment: .leading, spacing: 6) {
                 Text("Detail:")
                     .font(.caption)
@@ -63,18 +64,26 @@ struct GoalDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .font(.title2)
+            .padding(.bottom, 10)
 
             // Add Milestone — invisible until edit mode, but kept in the layout so the
             // header height (and the divider below) don't jump when toggling Edit.
             HStack {
-                Button(action: addMilestone) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title)
-                        .foregroundStyle(.blue)
+                if isEditing {
+                    Button(action: addMilestone) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(.blue)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!isEditing)
                 }
-                .buttonStyle(.plain)
-                .opacity(isEditing ? 1 : 0)
-                .disabled(!isEditing)
+                
+                // Header
+                Text("Milestones")
+                    .font(.title)
+                    .foregroundStyle(.blue)
 
                 Spacer()
 
@@ -82,9 +91,8 @@ struct GoalDetailView: View {
                     isEditing.toggle()
                 }
             }
-
-            Divider()
-
+            .padding(.vertical, 4)
+            
             // Milestones
             List {
                 ForEach(orderedMilestones) { milestone in
@@ -118,7 +126,7 @@ struct GoalDetailView: View {
             .listStyle(.inset)
         }
         .padding()
-        .navigationTitle(goal.title)
+        .navigationTitle("Goals & Milestones")
         .navigationDestination(item: $selectedMilestone) { milestone in
             MilestoneDetailView(milestone: milestone)
         }

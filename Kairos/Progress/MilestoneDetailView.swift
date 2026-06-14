@@ -19,40 +19,68 @@ struct MilestoneDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // The goal this milestone belongs to — context, kept gray and distant.
-            if let goalTitle = milestone.goal?.title {
-                Text(goalTitle)
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-            }
-
-            // The milestone itself — the salient focus for its Steps and Tasks.
-            Text(milestone.title)
-                .font(.title.bold())
-                .foregroundStyle(.blue)
-
-            // Add Step — invisible until edit mode, but kept in the layout so the
-            // header height (and the divider below) don't jump. Step's orange theme.
+            // Goal and time worked on it
             HStack {
-                Button(action: addStep) {
-                    Image(systemName: "plus.circle.fill")
+                // The goal this milestone belongs to
+                if let goalTitle = milestone.goal?.title {
+                    Text("Goal: \(goalTitle)")
+                }
+                Spacer()
+                // The total time worked on the goal
+                if let goal = milestone.goal {
+                    Text(goal.secondsWorkedString)
+                }
+            }
+            .font(.title3)
+            .foregroundStyle(.purple)
+
+            // Milestone and time worked on the goal
+            HStack {
+                // The milestone itself
+                Text("Milestone: \(milestone.title)")
+                Spacer()
+                // Total time worked on the milestone
+                Text(milestone.secondsWorkedString)
+            }
+            .font(.title3)
+            .foregroundStyle(.blue)
+            .padding(.bottom, 10)
+            
+            // Add Step button, Title, and Edit button
+            HStack {
+                if isEditing {
+                    // Add Step button
+                    Button(action: addStep) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(.orange)
+                    }
+                    .buttonStyle(.plain)
+                    //.opacity(isEditing ? 1 : 0)
+                    .disabled(!isEditing)
+                }
+                
+                // Header
+                HStack(spacing: 3) {
+                    Text("Steps ")
                         .font(.title)
                         .foregroundStyle(.orange)
+                    Text("& Tasks")
+                        .font(.title)
+                        .foregroundStyle(.red)
                 }
-                .buttonStyle(.plain)
-                .opacity(isEditing ? 1 : 0)
-                .disabled(!isEditing)
 
                 Spacer()
 
+                // Edit button
                 Button(isEditing ? "Done" : "Edit") {
                     isEditing.toggle()
                 }
             }
-            .padding(.top, 8)
+            .padding(.vertical, 4)
 
-            Divider()
-
+            //Divider()
+            
             // Steps as Sections; their TaskItems as the rows beneath each header.
             List {
                 ForEach(orderedSteps) { step in
@@ -102,6 +130,7 @@ struct MilestoneDetailView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
+        .navigationTitle("Steps & Tasks")
         .navigationDestination(item: $selectedTask) { task in
             TaskPomodoroView(task: task)
         }

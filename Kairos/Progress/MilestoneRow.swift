@@ -48,6 +48,7 @@ struct MilestoneRow: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .font(.title2)
         .padding(.vertical, 12)
         .contentShape(Rectangle())
     }

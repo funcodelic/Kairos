@@ -29,29 +29,33 @@ struct TaskItemRow: View {
                     .textFieldStyle(.plain)
                     .foregroundStyle(.red)
                     .focused($focusedTask, equals: task.persistentModelID)
-
-                Spacer()
-
+            } else {
+                Text(task.detail)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            
+            Spacer()
+            
+            if task.isComplete {
+                Text("Complete")
+                    .foregroundStyle(.red)
+            }
+            Text(task.secondsWorkedString)
+                .foregroundStyle(.red)
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            
+            if isEditing {
                 Button(role: .destructive, action: onDelete) {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.red)
-            } else {
-                Text(task.detail)
-                    .foregroundStyle(.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if task.isComplete {
-                    Text("Complete")
-                        .foregroundStyle(.red)
-                }
-                Text(task.secondsWorkedString)
-                    .foregroundStyle(.red)
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
+        .font(.title3)
         .padding(.vertical, 8) // verticle space
         .padding(.leading, 20) // indent task rows
         .contentShape(Rectangle())

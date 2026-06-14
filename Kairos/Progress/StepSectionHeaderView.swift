@@ -36,18 +36,20 @@ struct StepSectionHeaderView: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            }
 
-                // 2) Add a TaskItem to this Step.
+            // 2) Order number, always shown.
+            Text("\(step.sortOrder + 1)")
+                .foregroundStyle(.white)
+            
+            // 3) Add a TaskItem to this Step.
+            if isEditing {
                 Button(action: onAddTask) {
                     Image(systemName: "plus.circle.fill")
                         .foregroundStyle(.red)
                 }
                 .buttonStyle(.borderless)
             }
-
-            // 3) Order number, always shown.
-            Text("\(step.sortOrder + 1)")
-                .foregroundStyle(.white)
 
             // 4) Step detail — editable in edit mode.
             if isEditing {
@@ -81,6 +83,7 @@ struct StepSectionHeaderView: View {
                     .hidden()
             }
         }
+        .font(.title3)
         .padding(.vertical, 8)
     }
 }

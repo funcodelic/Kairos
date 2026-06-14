@@ -15,10 +15,10 @@ struct GoalHeader: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(goal.title)
                 .foregroundStyle(.purple)
-                .font(.headline)
+                .font(.title2)
             Text(goal.creationDate, format: Date.FormatStyle(date: .numeric, time: .omitted))
                 .foregroundStyle(.secondary)
-                .font(.caption)
+                .font(.body)
         }
     }
 }

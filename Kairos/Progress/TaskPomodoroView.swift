@@ -74,7 +74,7 @@ struct TaskPomodoroView: View {
                     .foregroundStyle(.white)
                 Spacer()
                 Text(WorkedTime.full(task.secondsWorked + workedSeconds))
-                    .font(.title2)
+                    .font(.title)
                     .monospacedDigit()
                     .foregroundStyle(.white)
             }
@@ -97,7 +97,7 @@ struct TaskPomodoroView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
-        .navigationTitle("Task Pomodoro View")
+        .navigationTitle("Task & Pomodoro")
         .onReceive(ticker) { date in
             now = date
             if phase == .running {
