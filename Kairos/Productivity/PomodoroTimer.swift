@@ -109,38 +109,38 @@ struct PomodoroTimer: View {
         let date = Date()
 
         // Create + insert the record on first start
-        if session == nil {
-            let p = Pomodoro(plannedSeconds: Int(duration))
-            p.startedAt = date
-            context.insert(p)
-            session = p
-        }
+//        if session == nil {
+//            let p = Pomodoro(plannedSeconds: Int(duration))
+//            p.startedAt = date
+//            context.insert(p)
+//            session = p
+//        }
 
         endDate = date.addingTimeInterval(remainingAtPause)
         isRunning = true
 
-        session?.recordPlay(date)
+        //session?.recordPlay(date)
         scheduleAlarm(at: endDate!)
     }
 
     private func pause() {
-        let date = Date()
-        remainingAtPause = remaining          // freeze derived value
+        //let date = Date()
+        remainingAtPause = remaining // freeze derived value
         isRunning = false
         endDate = nil
 
-        session?.recordPause(date)
-        session?.secondsElapsed = secondsElapsed
+        //session?.recordPause(date)
+        //session?.secondsElapsed = secondsElapsed
         cancelAlarm()
     }
 
     private func cancel() {
-        let date = Date()
+        //let date = Date()
         isRunning = false
         endDate = nil
 
-        session?.cancelledAt = date
-        session?.secondsElapsed = secondsElapsed
+        //session?.cancelledAt = date
+        //session?.secondsElapsed = secondsElapsed
         cancelAlarm()
 
         // Reset for a fresh session
@@ -153,7 +153,7 @@ struct PomodoroTimer: View {
         isRunning = false
         remainingAtPause = 0
 
-        session?.secondsElapsed = Int(duration)
+        //session?.secondsElapsed = Int(duration)
         // session stays persisted; reset local state for next run
         session = nil
         remainingAtPause = duration
@@ -165,22 +165,22 @@ struct PomodoroTimer: View {
     // MARK: - Notifications (Clock-style)
 
     private func scheduleAlarm(at fireDate: Date) {
-        let content = UNMutableNotificationContent()
-        content.title = "Pomodoro complete"
-        content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(
-            timeInterval: max(1, fireDate.timeIntervalSinceNow), repeats: false)
-        let id = session?.alarmIdentifier ?? UUID().uuidString
-        session?.alarmIdentifier = id
-        session?.alarmDate = fireDate
-        UNUserNotificationCenter.current().add(
-            UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+//        let content = UNMutableNotificationContent()
+//        content.title = "Pomodoro complete"
+//        content.sound = .default
+//        let trigger = UNTimeIntervalNotificationTrigger(
+//            timeInterval: max(1, fireDate.timeIntervalSinceNow), repeats: false)
+//        let id = session?.alarmIdentifier ?? UUID().uuidString
+//        session?.alarmIdentifier = id
+//        session?.alarmDate = fireDate
+//        UNUserNotificationCenter.current().add(
+//            UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
     private func cancelAlarm() {
-        guard let id = session?.alarmIdentifier else { return }
-        UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: [id])
+        //guard let id = session?.alarmIdentifier else { return }
+        //UNUserNotificationCenter.current()
+            //.removePendingNotificationRequests(withIdentifiers: [id])
     }
 
     private func timeString(_ s: TimeInterval) -> String {

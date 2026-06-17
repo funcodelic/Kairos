@@ -24,7 +24,7 @@ struct GoalDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 16) {
                 // Goal title with the rolled-up total on the right
                 VStack(alignment: .leading, spacing: 6) {
                     // Goal: header
@@ -33,7 +33,7 @@ struct GoalDetailView: View {
                         .foregroundStyle(.secondary)
                     
                     // Goal title/status/time worked field
-                    HStack(alignment: .firstTextBaseline) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
                         // Goal title text field/text
                         if isEditing {
                             TextField("Goal title", text: $goal.title.limited(to: 40))
@@ -46,27 +46,7 @@ struct GoalDetailView: View {
                                 .foregroundStyle(.purple)
                         }
                         
-                        // Spacer
                         Spacer()
-                        
-                        // Goal Completion button/Status text
-                        if isCompletable {
-                            Button("Accomplish") {
-                                goal.isComplete = true
-                                goal.completionDate = Date.now
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.purple)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(.purple, lineWidth: 1)
-                            }
-                        } else {
-                            Text(goal.goalStatusString())
-                                .foregroundStyle(.purple)
-                        }
                         
                         // Accrued time working toward the goal
                         Text(goal.secondsWorkedString)
@@ -75,7 +55,7 @@ struct GoalDetailView: View {
                 }//end Goal Title VStack
                 .font(.title.bold())
                 
-                // Goal detail
+                // Goal Detail
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Detail:")
                         .font(.caption)
@@ -91,6 +71,40 @@ struct GoalDetailView: View {
                     }
                 }//end Goal Detail VStack
                 .font(.title2)
+                
+                // Goal Status
+                VStack(alignment: .leading, spacing: 6) {
+                    // Status: header
+                    Text("Status:")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    
+                    // Goal status and completion button
+                    HStack(spacing: 6) {
+                        // Goal Status
+                        Text(goal.goalStatusString())
+                            .foregroundStyle(.secondary)
+                        
+                        // Accomplish Goal button
+                        if isCompletable {
+                            Button("Accomplish") {
+                                goal.isComplete = true
+                                goal.completionDate = Date.now
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.purple)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(.purple, lineWidth: 1)
+                            }
+                        }
+                        
+                        Spacer()
+                    }
+                    .font(.title2)
+                }//end Goal Status VStack
                 .padding(.bottom, 10)
             }
 

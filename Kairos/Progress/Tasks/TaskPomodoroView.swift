@@ -10,30 +10,47 @@ import SwiftData
 import UserNotifications
 import Combine
 
-// The task-work view with its own Pomodoro clock (modeled on the macOS Clock
-// timer): play / pause / resume, a depleting ring, the MM:SS countdown, and the
-// bell-time it will fire. State is driven by a small Phase enum; the completion
-// notification is (re)scheduled across pause/resume. No cancel, no alarm picker,
-// no name field — just notifications.
+// The view where tasks are worked on and every second spent is
+// accounted for, accrued,
+// all the way up the Goal -> Milestone -> Step -> TaskItem
+// progress tree, starting with the TaskItem working upward.
+//
+// The selected task's detail and the step being worked toward
+// is at the top
+// as well as the time accrued on both, updated in real time as
+// the counter ticks.
+//
+// Below that is the donut-shaped progress track working down
+// from 30 minutes, or whatever time is left on the pomodoro,
+// as well as the alarm notification time and countdown timer
+// display for time remaining on the pomodoro.
 
 struct TaskPomodoroView: View {
     @Environment(\.modelContext) private var modelContext
     let task: TaskItem
+    
+    @Query(sort: \Pomodoro.createdAt, order: .reverse) private var pomodoros: [Pomodoro]
+    
+    private var pomodorosForSelectedDay: [Pomodoro] {
+        pomodoros.filter { Calendar.current.isDate($0.createdAt, inSameDayAs: selectedDay) }
+    }
 
     // MARK: - Timer state
 
     private enum Phase { case idle, running, paused, complete }
 
-    private let duration: TimeInterval = 30 * 60
+    private let duration: TimeInterval = TimeInterval(Pomodoro.limitSeconds)
     private let ringDiameter: CGFloat = 300   // ring size; the control button matches it
 
     @State private var phase: Phase = .idle
-    @State private var endDate: Date?                        // when running: the moment it fires
-    @State private var remainingAtPause: TimeInterval = 30 * 60
+    @State private var endDate: Date?  // when running: the moment it fires
+    @State private var remainingAtPause: TimeInterval = 0
     @State private var now = Date()
-    @State private var workedSeconds = 0                     // accrued this visit, committed on exit
-    @State private var reportedRunSeconds = 0                // floored elapsed already counted this run
+    @State private var workedSeconds = 0 // accrued this visit, committed on exit
+    @State private var reportedRunSeconds = 0 // floored elapsed already counted this run
     @State private var notificationID = UUID().uuidString
+    @State private var selectedDay: Date = Date()
+    @State private var showDatePicker = false
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -79,8 +96,7 @@ struct TaskPomodoroView: View {
                     .foregroundStyle(.white)
             }
 
-            // Always-on completion toggle with a live status string. Independent of
-            // the Pomodoro timer's phase — you can mark the task done at any time.
+            // Task Completion toggle
             HStack(spacing: 8) {
                 Toggle("", isOn: Binding(
                     get: { task.isComplete },
@@ -91,17 +107,64 @@ struct TaskPomodoroView: View {
                     }
                 ))
                 .labelsHidden()
+                .disabled(phase == .running)
 
-                Text(task.isComplete ? "Status: Complete" : "Status: In Progress")
+                Text(task.isComplete ? "Task is complete" : "Complete task")
             }
 
             Divider()
 
+            // Timer
             timer
+            
+            Divider()
+            
+            //
+            // Pomodoro Interface
+            //
+            HStack(spacing: 8) {
+                // Add Pomodoro button
+                Button(action: addPomodoro) {
+                    Image(systemName: "plus.circle.fill")
+                        .foregroundStyle(enableAddPomodoroButton ? .blue : .secondary)
+                }
+                .buttonStyle(.plain)
+                .disabled(!enableAddPomodoroButton)
+                
+                // The selected day of interest
+                Button {
+                    showDatePicker.toggle()
+                } label: {
+                    Text(selectedDay.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))
+                }
+                .buttonStyle(.plain)
+                .popover(isPresented: $showDatePicker) {
+                    DatePicker("", selection: $selectedDay, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .labelsHidden()
+                        .padding()
+                        .onChange(of: selectedDay) { showDatePicker = false }
+                }
+                
+                Spacer()
+                
+                // Total time worked on the day of interest
+                Text(WorkedTime.full(totalSecondsWorked))
+                    .padding(.trailing, 16)
+            }
+            .font(.title2)
+
+            // Pomodoro history
+            List {
+                ForEach(Array(pomodorosForSelectedDay.enumerated()), id: \.offset) { index, pomodoro in
+                    PomodoroRow(name: "Pomodoro \(pomodorosForSelectedDay.count - index)", pomodoro: pomodoro)
+                        .listRowSeparator(.visible)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
-        .navigationTitle("Task & Pomodoro")
+        .navigationTitle("Pomodoro Time")
         .onReceive(ticker) { date in
             now = date
             if phase == .running {
@@ -112,6 +175,12 @@ struct TaskPomodoroView: View {
         .onAppear {
             UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .sound]) { _, _ in }
+            
+            if let active = pomodorosForSelectedDay.first, !active.isComplete {
+                let alreadyWorked = active.secondsWorked
+                remainingAtPause = TimeInterval(Pomodoro.limitSeconds - alreadyWorked)
+                reportedRunSeconds = alreadyWorked
+            }
         }
         .onDisappear {
             // Leaving the task ends the session: commit worked time, drop any alarm.
@@ -121,27 +190,71 @@ struct TaskPomodoroView: View {
             cancelNotification()
         }
     }
+    
+    // MARK: - Pomodoros
+    
+    private func addPomodoro() {
+        let pomodoro = Pomodoro()
+        pomodoro.createdAt = Date.now
+        modelContext.insert(pomodoro)
+        try? modelContext.save()
+        
+        // Reset timer for the new pomodoro
+        remainingAtPause = duration
+        reportedRunSeconds = 0
+        phase = .idle
+    }
+    
+    private var enableAddPomodoroButton: Bool {
+        // Don't work on complete tasks
+        // Only work on today's pomodoros
+        // Only add a pomodoro if there are none or they're all complete
+        !task.isComplete &&
+        Calendar.current.isDateInToday(selectedDay) &&
+        (pomodorosForSelectedDay.isEmpty || pomodorosForSelectedDay.allSatisfy { $0.isComplete })
+    }
+    
+    private var enablePlayButton: Bool {
+        !task.isComplete && hasIncompletePomodoroToday
+    }
+    
+    private var hasIncompletePomodoroToday: Bool {
+        // If it's "today" as selected by the user, and there is an incomplete pomodoro
+        Calendar.current.isDateInToday(selectedDay) &&
+          pomodorosForSelectedDay.contains { !$0.isComplete }
+    }
+    
+    private var totalSecondsWorked: Int {
+        pomodorosForSelectedDay.reduce(0) { $0 + $1.secondsWorked }
+    }
 
     // MARK: - Timer UI
 
     private var timer: some View {
         VStack(spacing: 28) {
             ZStack {
+                // Track circle, gray donut
                 Circle()
                     .stroke(Color.gray.opacity(0.3), lineWidth: 8)
+                
+                // Progress circle, blue donut
+                // fading from the top, counter-clockwise
                 Circle()
                     .trim(from: 0, to: progress)
                     .stroke(.blue, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))   // start at 12 o'clock, deplete clockwise
                     .animation(.linear(duration: 1), value: progress)
 
+                // Alarm notification time and Countdown Timer
                 VStack(spacing: 10) {
+                    // Alarm notification
                     if phase == .running || phase == .paused {
                         Label(fireDate.formatted(date: .omitted, time: .shortened),
                               systemImage: "bell.fill")
                             .font(.headline)
                             .foregroundStyle(.secondary)
                     }
+                    // Countdown Timer
                     Text(timeString(remaining))
                         .font(.system(size: 64, weight: .thin))
                         .monospacedDigit()
@@ -150,10 +263,7 @@ struct TaskPomodoroView: View {
             }
             .frame(width: ringDiameter, height: ringDiameter)
 
-            // Matches the ring's width (shared ringDiameter), centered beneath it.
-            // The label carries maxWidth: .infinity so the bordered button's chrome
-            // fills the frame (the chrome hugs its label, so the label is what has
-            // to expand).
+            // Play/Pause/Resume button
             Button { toggle() } label: {
                 Text(buttonTitle)
                     .frame(maxWidth: .infinity)
@@ -162,12 +272,14 @@ struct TaskPomodoroView: View {
             .controlSize(.large)
             .tint(.blue)
             .frame(width: ringDiameter)
+            .disabled(!enablePlayButton)
         }
         .frame(maxWidth: .infinity)
     }
     
     // MARK: - Set the Goal and Milestone start times
     
+    // Climbs up the progress tree to set the start times
     private func setTreeStartTimes() {
         // Get the milestone of the task being worked on
         if let milestone = task.step?.milestone {
@@ -185,27 +297,30 @@ struct TaskPomodoroView: View {
             }
         }
 
-        // Persist the start times immediately so they survive a force-quit, before
-        // the timer starts ticking. No worked time has accrued yet, so this only
-        // flushes the startDate writes.
+        // Persist the start times
         try? modelContext.save()
     }
 
     // MARK: - Timer control
 
+    // State machine & actions called when tapping the Play/Pause/Resume button
     private func toggle() {
         switch phase {
-        case .idle:          setTreeStartTimes(); play()   // first play this session
+        case .idle:          play()   // first play this session
         case .paused:        play()
         case .running:       pause()
         case .complete:      restart()
         }
     }
-
+    
     private func play() {
         now = Date()
         endDate = now.addingTimeInterval(remainingAtPause)
         phase = .running
+        if pomodorosForSelectedDay.first?.startedAt == nil {
+            pomodorosForSelectedDay.first?.startedAt = now
+            setTreeStartTimes()
+        }
         scheduleNotification(at: endDate!)
     }
 
@@ -222,7 +337,8 @@ struct TaskPomodoroView: View {
         remainingAtPause = 0
         endDate = nil
         phase = .complete
-        // The scheduled notification fires on its own at this moment.
+        pomodorosForSelectedDay.first?.completedAt = Date.now
+        try? modelContext.save()
     }
 
     private func restart() {
@@ -236,11 +352,14 @@ struct TaskPomodoroView: View {
     private func accrueWorkedSeconds() {
         let elapsed = Int(duration) - Int(remaining)
         if elapsed > reportedRunSeconds {
-            workedSeconds += elapsed - reportedRunSeconds
+            let delta = elapsed - reportedRunSeconds
+            workedSeconds += delta
+            if let pomodoro = pomodorosForSelectedDay.first {
+                pomodoro.secondsWorked = min(pomodoro.secondsWorked + delta, Pomodoro.limitSeconds)
+            }
             reportedRunSeconds = elapsed
         }
     }
-
 
     // MARK: - Notifications
 

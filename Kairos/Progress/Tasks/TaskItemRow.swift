@@ -43,9 +43,6 @@ struct TaskItemRow: View {
             }
             Text(task.secondsWorkedString)
                 .foregroundStyle(.red)
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.secondary)
             
             if isEditing {
                 Button(role: .destructive, action: onDelete) {
@@ -53,6 +50,10 @@ struct TaskItemRow: View {
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.red)
+            } else {
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .font(.title3)

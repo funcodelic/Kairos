@@ -10,43 +10,42 @@ import SwiftData
 
 @Model
 final class Pomodoro {
-    var id: UUID
-    var task: String
-    var thread: String
-    var plannedDate: Date
+    static let limitSeconds = 10
 
+    var createdAt: Date
     var startedAt: Date?
-    var cancelledAt: Date?
-    var secondsElapsed: Int
-    var plannedSeconds: Int          // 1800 = 30 min
+    var completedAt: Date?
+    var numberOfInterrupts: Int
+    var secondsWorked: Int
 
-    var alarmDate: Date?
-    var alarmIdentifier: String?
-
-    var pausedDates: [Date]
-    var playedDates: [Date]
-
-    init(
-        task: String = "",
-        thread: String = "",
-        plannedDate: Date = .now,
-        plannedSeconds: Int = 1800,
-        alarmDate: Date? = nil
-    ) {
-        self.id = UUID()
-        self.task = task
-        self.thread = thread
-        self.plannedDate = plannedDate
+    init() {
+        self.createdAt = Date.now
         self.startedAt = nil
-        self.cancelledAt = nil
-        self.secondsElapsed = 0
-        self.plannedSeconds = plannedSeconds
-        self.alarmDate = alarmDate
-        self.alarmIdentifier = nil
-        self.pausedDates = []
-        self.playedDates = []
+        self.completedAt = nil
+        self.numberOfInterrupts = 0
+        self.secondsWorked = 0
     }
+}
 
-    func recordPlay(_ date: Date = .now)  { playedDates.append(date) }
-    func recordPause(_ date: Date = .now) { pausedDates.append(date) }
+extension Pomodoro {
+    var workedTimeString: String {
+        let minutes = secondsWorked / 60
+        let seconds = secondsWorked % 60
+        return "\(minutes)m \(seconds)s"
+    }
+    
+    var startedAtString: String {
+        startedAt?.formatted(date: .omitted, time: .shortened) ?? "-"
+    }
+    var completedAtString: String {
+        completedAt?.formatted(date: .omitted, time: .shortened) ?? "-"
+    }
+    
+    var isComplete: Bool {
+        isWorked && completedAt != nil
+    }
+    
+    var isWorked: Bool {
+        secondsWorked >= Pomodoro.limitSeconds
+    }
 }
