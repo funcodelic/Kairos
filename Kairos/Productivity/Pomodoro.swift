@@ -10,7 +10,7 @@ import SwiftData
 
 @Model
 final class Pomodoro {
-    static let limitSeconds = 10
+    static let limitSeconds = 1800
 
     var createdAt: Date
     var startedAt: Date?
