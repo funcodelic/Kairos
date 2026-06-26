@@ -331,6 +331,7 @@ struct TaskPomodoroView: View {
         endDate = nil
         phase = .paused
         cancelNotification()           // no fixed fire time while paused
+        pomodorosForSelectedDay.first?.numberOfInterrupts += 1
     }
 
     private func complete() {

@@ -46,10 +46,6 @@ extension Goal {
         
         if self.startDate == nil {
             statusString = "Idle"
-            
-            if !self.milestones.isEmpty {
-                statusString = "Defined"
-            }
         }
         else if !self.isComplete {
             statusString = "In Progress"

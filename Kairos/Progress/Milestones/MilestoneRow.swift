@@ -94,10 +94,6 @@ struct MilestoneRow: View {
         
         if milestone.startDate == nil {
             statusString = "Idle"
-            
-            if !milestone.steps.isEmpty {
-                statusString = "Defined"
-            }
         }
         else if !milestone.isComplete {
             statusString = "In Progress"

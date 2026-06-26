@@ -23,16 +23,17 @@ struct GoalsView: View {
                         .tag(goal)
                 }
                 .onDelete(perform: deleteGoals)
+                
+                Button(action: addGoal) {
+                    Image(systemName: "plus")
+                        .font(.title3)
+                        .foregroundStyle(.purple)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 4)
             }
             .listStyle(.inset)
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
-            .toolbar {
-                ToolbarItem {
-                    Button(action: addGoal) {
-                        Label("Add Goal", systemImage: "plus")
-                    }
-                }
-            }
         } detail: {
             if let selectedGoal {
                 NavigationStack {

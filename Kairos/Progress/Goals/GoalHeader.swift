@@ -16,9 +16,13 @@ struct GoalHeader: View {
             Text(goal.title)
                 .foregroundStyle(.purple)
                 .font(.title2)
-            Text(goal.goalStatusString())
-                .foregroundStyle(.secondary)
-                .font(.body)
+            HStack {
+                Text(goal.goalStatusString())
+                Spacer()
+                Text(goal.minutesWorkedString)
+            }
+            .foregroundStyle(.secondary)
+            .font(.body)
         }
         .padding(.vertical, 6)
     }

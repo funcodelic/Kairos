@@ -35,7 +35,7 @@ struct PomodoroRow: View {
             
             // Number of interrupts
             HStack {
-                Text("\(pomodoro.numberOfInterrupts) interrupts")
+                Text("\(pomodoro.numberOfInterrupts) interrupt\(pomodoro.numberOfInterrupts == 1 ? "" : "s")")
                     .font(.title3)
                     .foregroundStyle(.secondary)
                 Spacer()
