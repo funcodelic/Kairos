@@ -45,7 +45,7 @@ struct StepSectionHeaderView: View {
 
             // 2) Order number, always shown.
             Text("\(step.sortOrder + 1)")
-                .foregroundStyle(.white)
+                .foregroundStyle(step.isComplete ? .secondary : .primary)
             
             // 3) Add a TaskItem to this Step.
             if isEditing {
@@ -64,7 +64,7 @@ struct StepSectionHeaderView: View {
                     .focused($focusedStep, equals: step.persistentModelID)
             } else {
                 Text(step.detail)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(step.isComplete ? Color.secondary : Color.orange)
             }
 
             Spacer()
@@ -73,7 +73,7 @@ struct StepSectionHeaderView: View {
             if isCompletable || step.isComplete {
                 if step.isComplete {
                     Text("Complete")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.secondary)
                 } else {
                     Button("Complete") {
                         step.isComplete = true
@@ -92,7 +92,7 @@ struct StepSectionHeaderView: View {
 
             // Total time worked across this Step's tasks.
             Text(step.secondsWorkedString)
-                .foregroundStyle(.orange)
+                .foregroundStyle(step.isComplete ? Color.secondary : Color.orange)
 
             // 5) Delete the Step (and its TaskItems via cascade).
             if isEditing {

@@ -22,7 +22,7 @@ struct TaskItemRow: View {
             }
 
             Text("\(task.sortOrder + 1)")
-                .foregroundStyle(.white)
+                .foregroundStyle(task.isComplete ? .secondary : .primary)
 
             if isEditing {
                 TextField("Task", text: $task.detail.limited(to: 100))
@@ -31,7 +31,7 @@ struct TaskItemRow: View {
                     .focused($focusedTask, equals: task.persistentModelID)
             } else {
                 Text(task.detail)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(task.isComplete ? Color.secondary : Color.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             
@@ -39,10 +39,10 @@ struct TaskItemRow: View {
             
             if task.isComplete {
                 Text("Complete")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.secondary)
             }
             Text(task.secondsWorkedString)
-                .foregroundStyle(.red)
+                .foregroundStyle(task.isComplete ? Color.secondary : Color.red)
             
             if isEditing {
                 Button(role: .destructive, action: onDelete) {
