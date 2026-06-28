@@ -90,18 +90,8 @@ struct MilestoneRow: View {
     }
     
     private func milestoneStatusString() -> String {
-        var statusString = "Created"
-        
-        if milestone.startDate == nil {
-            statusString = "Idle"
-        }
-        else if !milestone.isComplete {
-            statusString = "In Progress"
-        } else {
-            statusString = "Complete"
-        }
-        
-        return statusString
+        guard milestone.startDate != nil else { return "Idle" }
+        return milestone.isComplete ? "Complete" : "In Progress"
     }
 }
 

@@ -42,18 +42,7 @@ final class Goal {
 
 extension Goal {
     func goalStatusString() -> String {
-        var statusString = "Created"
-        
-        if self.startDate == nil {
-            statusString = "Idle"
-        }
-        else if !self.isComplete {
-            statusString = "In Progress"
-        }
-        else {
-            statusString = "Accomplished"
-        }
-        
-        return statusString
+        guard self.startDate != nil else { return "Idle" }
+        return self.isComplete ? "Accomplished" : "In Progress"
     }
 }
