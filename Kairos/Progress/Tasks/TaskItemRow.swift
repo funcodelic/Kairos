@@ -10,8 +10,10 @@ import SwiftData
 
 struct TaskItemRow: View {
     @Bindable var task: TaskItem
-    let isEditing: Bool
+    let isEditing: Bool          // Global Edit mode: show reorder + delete chrome
+    let isDetailEditing: Bool    // Show the detail TextField (global Edit or a fresh inline add)
     @FocusState.Binding var focusedTask: PersistentIdentifier?
+    let onCommit: () -> Void     // Return pressed — leave the row's local edit mode
     let onDelete: () -> Void
 
     var body: some View {
@@ -24,11 +26,12 @@ struct TaskItemRow: View {
             Text("\(task.sortOrder + 1)")
                 .foregroundStyle(task.isComplete ? .secondary : .primary)
 
-            if isEditing {
+            if isDetailEditing && !task.isComplete {
                 TextField("Task", text: $task.detail.limited(to: 100))
                     .textFieldStyle(.plain)
                     .foregroundStyle(.red)
                     .focused($focusedTask, equals: task.persistentModelID)
+                    .onSubmit(onCommit)
             } else {
                 Text(task.detail)
                     .foregroundStyle(task.isComplete ? Color.secondary : Color.red)
@@ -72,7 +75,23 @@ struct TaskItemRow: View {
         TaskItemRow(
             task: TaskItem(detail: "Write the failing test first", sortOrder: 0),
             isEditing: true,
+            isDetailEditing: true,
             focusedTask: $focus,
+            onCommit: {},
+            onDelete: {}
+        )
+
+        Divider()
+
+        Text("Local edit — just the TextField, no chrome")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        TaskItemRow(
+            task: TaskItem(detail: "", sortOrder: 1),
+            isEditing: false,
+            isDetailEditing: true,
+            focusedTask: $focus,
+            onCommit: {},
             onDelete: {}
         )
 
@@ -82,9 +101,11 @@ struct TaskItemRow: View {
             .font(.caption)
             .foregroundStyle(.secondary)
         TaskItemRow(
-            task: TaskItem(detail: "Write the failing test first", sortOrder: 1),
+            task: TaskItem(detail: "Write the failing test first", sortOrder: 2),
             isEditing: false,
+            isDetailEditing: false,
             focusedTask: $focus,
+            onCommit: {},
             onDelete: {}
         )
     }

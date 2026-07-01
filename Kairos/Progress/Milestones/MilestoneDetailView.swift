@@ -15,6 +15,10 @@ struct MilestoneDetailView: View {
 
     @State private var isEditing = false
     @State private var selectedTask: TaskItem?
+    // The one step/task currently in local edit mode (freshly added via an
+    // Add button), independent of the global Edit button.
+    @State private var editingStepID: PersistentIdentifier?
+    @State private var editingTaskID: PersistentIdentifier?
     @FocusState private var focusedID: PersistentIdentifier?
 
     var body: some View {
@@ -34,7 +38,7 @@ struct MilestoneDetailView: View {
             .font(.title3)
             .foregroundStyle(.purple)
 
-            // Milestone and time worked on the goal
+            // Milestone and time worked on it
             HStack {
                 // The milestone itself
                 Text("Milestone: \(milestone.title)")
@@ -48,7 +52,7 @@ struct MilestoneDetailView: View {
             
             // Add Step button, Title, and Edit button
             HStack {
-                if isEditing {
+                if !milestone.isComplete {
                     // Add Step button
                     Button(action: addStep) {
                         Image(systemName: "plus.circle.fill")
@@ -56,8 +60,6 @@ struct MilestoneDetailView: View {
                             .foregroundStyle(.orange)
                     }
                     .buttonStyle(.plain)
-                    //.opacity(isEditing ? 1 : 0)
-                    .disabled(!isEditing)
                 }
                 
                 // Header
@@ -78,19 +80,22 @@ struct MilestoneDetailView: View {
                 }
             }
             .padding(.vertical, 4)
-
-            //Divider()
             
             // Steps as Sections; their TaskItems as the rows beneath each header.
             List {
                 ForEach(orderedSteps) { step in
                     Section {
                         ForEach(orderedTasks(of: step)) { task in
-                            if isEditing {
+                            let isInlineEditing = editingTaskID == task.persistentModelID
+                            if isEditing || isInlineEditing {
+                                // Global Edit shows the reorder/trash chrome; a freshly
+                                // added task shows only its focused TextField until Return.
                                 TaskItemRow(
                                     task: task,
                                     isEditing: isEditing,
+                                    isDetailEditing: isEditing || isInlineEditing,
                                     focusedTask: $focusedID,
+                                    onCommit: { commitInlineTask(task) },
                                     onDelete: { deleteTask(task) }
                                 )
                             } else {
@@ -104,8 +109,10 @@ struct MilestoneDetailView: View {
                                 } label: {
                                     TaskItemRow(
                                         task: task,
-                                        isEditing: isEditing,
+                                        isEditing: false,
+                                        isDetailEditing: false,
                                         focusedTask: $focusedID,
+                                        onCommit: {},
                                         onDelete: { deleteTask(task) }
                                     )
                                 }
@@ -117,10 +124,12 @@ struct MilestoneDetailView: View {
                         StepSectionHeaderView(
                             step: step,
                             isEditing: isEditing,
+                            isDetailEditing: isEditing || editingStepID == step.persistentModelID,
                             focusedStep: $focusedID,
                             onMoveUp: canMoveStep(step, by: -1) ? { moveStep(step, by: -1) } : nil,
                             onMoveDown: canMoveStep(step, by: 1) ? { moveStep(step, by: 1) } : nil,
                             onAddTask: { addTask(to: step) },
+                            onCommit: { commitInlineStep(step) },
                             onDelete: { deleteStep(step) }
                         )
                     }
@@ -149,13 +158,27 @@ struct MilestoneDetailView: View {
     // MARK: - Step mutations
 
     private func addStep() {
-        // Mirror the milestone-add flow: append through the observed relationship
-        // and save so the new Step gets a stable identity, then focus its field.
+        // Append through the observed relationship and save so the new Step gets
+        // a stable identity, then focus its field.
         let step = Step(detail: "", sortOrder: milestone.steps.count)
         modelContext.insert(step)
         milestone.steps.append(step)
         try? modelContext.save()
+        // Put just this new step's header into local edit mode (not the global
+        // Edit mode) and place the cursor in its empty TextField.
+        editingStepID = step.persistentModelID
         DispatchQueue.main.async { focusedID = step.persistentModelID }
+    }
+
+    // Return was pressed on a Step header's TextField: leave local edit mode. If
+    // the header was a fresh inline add left blank, discard the Step.
+    private func commitInlineStep(_ step: Step) {
+        let wasInline = editingStepID == step.persistentModelID
+        editingStepID = nil
+        focusedID = nil
+        if wasInline && step.detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            deleteStep(step)
+        }
     }
 
     private func deleteStep(_ step: Step) {
@@ -190,7 +213,21 @@ struct MilestoneDetailView: View {
         modelContext.insert(task)
         step.tasks.append(task)
         try? modelContext.save()
+        // Put just this new row into local edit mode (not the global Edit mode)
+        // and place the cursor in its empty TextField.
+        editingTaskID = task.persistentModelID
         DispatchQueue.main.async { focusedID = task.persistentModelID }
+    }
+
+    // Return was pressed on a row's TextField: leave local edit mode. If the row
+    // was a fresh inline add left blank, discard it rather than keep an empty task.
+    private func commitInlineTask(_ task: TaskItem) {
+        let wasInline = editingTaskID == task.persistentModelID
+        editingTaskID = nil
+        focusedID = nil
+        if wasInline && task.detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            deleteTask(task)
+        }
     }
 
     private func deleteTask(_ task: TaskItem) {

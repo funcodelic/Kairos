@@ -10,11 +10,13 @@ import SwiftData
 
 struct StepSectionHeaderView: View {
     @Bindable var step: Step
-    let isEditing: Bool
+    let isEditing: Bool              // Global Edit mode: show reorder + delete chrome
+    let isDetailEditing: Bool        // Show the detail TextField (global Edit or a fresh inline add)
     @FocusState.Binding var focusedStep: PersistentIdentifier?
     let onMoveUp: (() -> Void)?      // nil at the top
     let onMoveDown: (() -> Void)?    // nil at the bottom
     let onAddTask: () -> Void
+    let onCommit: () -> Void         // Return pressed — leave the header's local edit mode
     let onDelete: () -> Void
 
     // True once every TaskItem in this Step is complete
@@ -48,7 +50,7 @@ struct StepSectionHeaderView: View {
                 .foregroundStyle(step.isComplete ? .secondary : .primary)
             
             // 3) Add a TaskItem to this Step.
-            if isEditing {
+            if !step.isComplete {
                 Button(action: onAddTask) {
                     Image(systemName: "plus.circle.fill")
                         .foregroundStyle(.red)
@@ -57,11 +59,12 @@ struct StepSectionHeaderView: View {
             }
 
             // 4) Step detail — editable in edit mode.
-            if isEditing {
+            if isDetailEditing && !step.isComplete {
                 TextField("Step", text: $step.detail.limited(to: 100))
                     .textFieldStyle(.plain)
                     .foregroundStyle(.orange)
                     .focused($focusedStep, equals: step.persistentModelID)
+                    .onSubmit(onCommit)
             } else {
                 Text(step.detail)
                     .foregroundStyle(step.isComplete ? Color.secondary : Color.orange)
@@ -119,10 +122,12 @@ struct StepSectionHeaderView: View {
     StepSectionHeaderView(
         step: Step(detail: "Set up the project skeleton", sortOrder: 0),
         isEditing: true,
+        isDetailEditing: true,
         focusedStep: $focus,
         onMoveUp: {},
         onMoveDown: {},
         onAddTask: {},
+        onCommit: {},
         onDelete: {}
     )
     .modelContainer(for: Goal.self, inMemory: true)
