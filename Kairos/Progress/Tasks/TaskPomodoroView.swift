@@ -243,7 +243,7 @@ struct TaskPomodoroView: View {
                     .trim(from: 0, to: progress)
                     .stroke(.blue, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))   // start at 12 o'clock, deplete clockwise
-                    .animation(.linear(duration: 1), value: progress)
+                    .animation(phase == .running ? .linear(duration: 1) : nil, value: progress)
 
                 // Alarm notification time and Countdown Timer
                 VStack(spacing: 10) {
@@ -323,14 +323,13 @@ struct TaskPomodoroView: View {
         }
         scheduleNotification(at: endDate!)
     }
-
+    
     private func pause() {
-        now = Date()
-        accrueWorkedSeconds()          // bring worked-time current before freezing
-        remainingAtPause = remaining   // freeze
+        // Freeze at the last-ticked value — exactly what's displayed.
+        remainingAtPause = remaining
         endDate = nil
         phase = .paused
-        cancelNotification()           // no fixed fire time while paused
+        cancelNotification()
         pomodorosForSelectedDay.first?.numberOfInterrupts += 1
     }
 
