@@ -8,11 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		113496A32FD7684B00EA77B4 /* .gitignore in Resources */ = {isa = PBXBuildFile; fileRef = 113496A22FD7684B00EA77B4 /* .gitignore */; };
+		11DD27022FF55B7C002BB015 /* CLAUDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 11DD27012FF55B7C002BB015 /* CLAUDE.md */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		113496A22FD7684B00EA77B4 /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
 		119BF4B02FCE7A53007B3202 /* Kairos.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kairos.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		11DD27012FF55B7C002BB015 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -37,6 +39,7 @@
 		119BF4A72FCE7A53007B3202 = {
 			isa = PBXGroup;
 			children = (
+				11DD27012FF55B7C002BB015 /* CLAUDE.md */,
 				119BF4B22FCE7A53007B3202 /* Kairos */,
 				119BF4B12FCE7A53007B3202 /* Products */,
 				113496A22FD7684B00EA77B4 /* .gitignore */,
@@ -116,6 +119,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				113496A32FD7684B00EA77B4 /* .gitignore in Resources */,
+				11DD27022FF55B7C002BB015 /* CLAUDE.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

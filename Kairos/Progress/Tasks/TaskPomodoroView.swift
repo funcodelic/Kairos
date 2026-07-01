@@ -10,21 +10,6 @@ import SwiftData
 import UserNotifications
 import Combine
 
-// The view where tasks are worked on and every second spent is
-// accounted for, accrued,
-// all the way up the Goal -> Milestone -> Step -> TaskItem
-// progress tree, starting with the TaskItem working upward.
-//
-// The selected task's detail and the step being worked toward
-// is at the top
-// as well as the time accrued on both, updated in real time as
-// the counter ticks.
-//
-// Below that is the donut-shaped progress track working down
-// from 30 minutes, or whatever time is left on the pomodoro,
-// as well as the alarm notification time and countdown timer
-// display for time remaining on the pomodoro.
-
 struct TaskPomodoroView: View {
     @Environment(\.modelContext) private var modelContext
     let task: TaskItem
