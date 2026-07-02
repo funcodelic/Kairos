@@ -16,6 +16,11 @@ struct GoalsView: View {
     @State private var selectedGoal: Goal?
     // nil = "All" (no status filter).
     @State private var statusFilter: GoalStatus? = .inProgress
+    // The drill-down stack for the detail column, owned here so the split view knows
+    // how deep we are: at the root (GoalDetailView) the Goals list shows; once the
+    // user pushes into a Milestone or Task, it collapses to give the work full width.
+    @State private var path = NavigationPath()
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     // Goals matching the dropdown's selected status (all goals when "All" is picked).
     private var filteredGoals: [Goal] {
@@ -24,7 +29,7 @@ struct GoalsView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             VStack(spacing: 0) {
                 List(selection: $selectedGoal) {
                     ForEach(filteredGoals) { goal in
@@ -61,12 +66,31 @@ struct GoalsView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             if let selectedGoal {
-                NavigationStack {
-                    GoalDetailView(goal: selectedGoal)
+                NavigationStack(path: $path) {
+                    GoalDetailView(goal: selectedGoal, path: $path)
+                        .navigationDestination(for: Milestone.self) { milestone in
+                            MilestoneDetailView(milestone: milestone, path: $path)
+                        }
+                        .navigationDestination(for: TaskItem.self) { task in
+                            TaskPomodoroView(task: task)
+                        }
                 }
             } else {
                 Text("Select a goal")
             }
+        }
+        // Root (empty path) shows the Goals list; any pushed view hides it. Animate
+        // only this column change so the list slides away gradually — the detail push
+        // (path.append in the child views) stays outside the animation and is instant.
+        .onChange(of: path) {
+            withAnimation(.easeInOut(duration: 0.3)) {
+                columnVisibility = path.isEmpty ? .all : .detailOnly
+            }
+        }
+        // Switching goals pops back to that goal's root instead of leaving the stack
+        // pointing at the previous goal's (now stale) milestones/tasks.
+        .onChange(of: selectedGoal) {
+            path = NavigationPath()
         }
     }
 

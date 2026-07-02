@@ -12,9 +12,10 @@ import SwiftData
 struct MilestoneDetailView: View {
     @Environment(\.modelContext) private var modelContext
     let milestone: Milestone
+    // The detail column's navigation stack, owned by GoalsView.
+    @Binding var path: NavigationPath
 
     @State private var isEditing = false
-    @State private var selectedTask: TaskItem?
     // The one step/task currently in local edit mode (freshly added via an
     // Add button), independent of the global Edit button.
     @State private var editingStepID: PersistentIdentifier?
@@ -102,10 +103,10 @@ struct MilestoneDetailView: View {
                                 // Non-edit rows open the Task's detail. A Button (not a
                                 // NavigationLink) avoids the List keeping the row "selected"
                                 // after you return — which left it highlighted and blocked
-                                // reopening it in one click. navigationDestination(item:)
-                                // clears selectedTask automatically when you navigate back.
+                                // reopening it in one click. Pushing onto GoalsView's path
+                                // drives the drill-down to the Pomodoro timer.
                                 Button {
-                                    selectedTask = task
+                                    path.append(task)
                                 } label: {
                                     TaskItemRow(
                                         task: task,
@@ -140,9 +141,6 @@ struct MilestoneDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
         .navigationTitle("Steps & Tasks")
-        .navigationDestination(item: $selectedTask) { task in
-            TaskPomodoroView(task: task)
-        }
     }
 
     // MARK: - Ordering
@@ -249,7 +247,8 @@ struct MilestoneDetailView: View {
 }
 
 #Preview {
-    MilestoneDetailView(milestone: sampleMilestone())
+    MilestoneDetailView(milestone: sampleMilestone(),
+                        path: .constant(NavigationPath()))
         .modelContainer(for: Goal.self, inMemory: true)
 }
 

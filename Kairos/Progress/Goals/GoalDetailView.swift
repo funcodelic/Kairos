@@ -11,9 +11,10 @@ import SwiftData
 struct GoalDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Bindable var goal: Goal
+    // The detail column's navigation stack, owned by GoalsView.
+    @Binding var path: NavigationPath
 
     @State private var isEditing = false
-    @State private var selectedMilestone: Milestone?
     @FocusState private var focusedMilestone: PersistentIdentifier?
     @FocusState private var titleFocused: Bool
 
@@ -151,10 +152,9 @@ struct GoalDetailView: View {
                     } else {
                         // Non-edit rows open the Milestone's detail. A Button (not a
                         // NavigationLink) avoids the List's selection highlight flashing
-                        // blue on tap. navigationDestination(item:) clears the selection
-                        // automatically when you navigate back.
+                        // blue on tap; pushing onto GoalsView's path drives the drill-down.
                         Button {
-                            selectedMilestone = milestone
+                            path.append(milestone)
                         } label: {
                             MilestoneRow(
                                 milestone: milestone,
@@ -172,9 +172,6 @@ struct GoalDetailView: View {
         }
         .padding()
         .navigationTitle("Goals & Milestones")
-        .navigationDestination(item: $selectedMilestone) { milestone in
-            MilestoneDetailView(milestone: milestone)
-        }
         // Publish "add milestone" to the scene so the ⇧⌘M menu command can target
         // this Goal from anywhere in the window. Force edit mode on first so the new
         // row's title field is visible and the cursor can land in it.
@@ -267,6 +264,7 @@ extension FocusedValues {
 }
 
 #Preview {
-    GoalDetailView(goal: Goal(title: "Get GoalDetail view up and running."))
+    GoalDetailView(goal: Goal(title: "Get GoalDetail view up and running."),
+                   path: .constant(NavigationPath()))
         .modelContainer(for: Goal.self, inMemory: true)
 }
