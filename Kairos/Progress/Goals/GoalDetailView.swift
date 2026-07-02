@@ -90,6 +90,7 @@ struct GoalDetailView: View {
                             Button("Accomplish") {
                                 goal.isComplete = true
                                 goal.completionDate = Date.now
+                                goal.status = .accomplished
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(.purple)

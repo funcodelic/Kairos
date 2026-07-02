@@ -8,6 +8,15 @@
 import Foundation
 import SwiftData
 
+// The three lifecycle states a Goal moves through. The raw String doubles as the
+// display text and is what SwiftData persists (SwiftData doesn't store enums well,
+// so Goal keeps the raw value and exposes the enum via `status`).
+enum GoalStatus: String, CaseIterable {
+    case idle = "Idle"
+    case inProgress = "In Progress"
+    case accomplished = "Accomplished"
+}
+
 @Model
 final class Goal {
     var title: String
@@ -17,6 +26,9 @@ final class Goal {
     var startDate: Date?
     var isComplete: Bool
     var completionDate: Date?
+    // Persisted raw value backing `status`. Default (and migration default for
+    // existing goals) is Idle; use the typed `status` accessor instead of this.
+    private var statusRawValue: String = GoalStatus.idle.rawValue
 
     @Relationship(deleteRule: .cascade, inverse: \Milestone.goal)
     var milestones: [Milestone] = []
@@ -29,6 +41,7 @@ final class Goal {
         startDate: Date? = nil,
         isComplete: Bool = false,
         completionDate: Date? = nil,
+        status: GoalStatus = .idle,
     ) {
         self.title = title
         self.detail = detail
@@ -37,12 +50,18 @@ final class Goal {
         self.startDate = startDate
         self.isComplete = isComplete
         self.completionDate = completionDate
+        self.statusRawValue = status.rawValue
     }
 }
 
 extension Goal {
+    // Typed access to the persisted status. An unrecognized raw value falls back to Idle.
+    var status: GoalStatus {
+        get { GoalStatus(rawValue: statusRawValue) ?? .idle }
+        set { statusRawValue = newValue.rawValue }
+    }
+
     func goalStatusString() -> String {
-        guard self.startDate != nil else { return "Idle" }
-        return self.isComplete ? "Accomplished" : "In Progress"
+        status.rawValue
     }
 }

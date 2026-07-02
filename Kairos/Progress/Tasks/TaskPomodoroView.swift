@@ -279,6 +279,11 @@ struct TaskPomodoroView: View {
                 if goal.startDate == nil {
                     goal.startDate = Date.now
                 }
+                // First work on the goal moves it out of Idle. Only promote from
+                // Idle so a re-worked, already-Accomplished goal isn't knocked back.
+                if goal.status == .idle {
+                    goal.status = .inProgress
+                }
             }
         }
 
@@ -302,10 +307,15 @@ struct TaskPomodoroView: View {
         now = Date()
         endDate = now.addingTimeInterval(remainingAtPause)
         phase = .running
+        // Stamp the active pomodoro's own start once.
         if pomodorosForSelectedDay.first?.startedAt == nil {
             pomodorosForSelectedDay.first?.startedAt = now
-            setTreeStartTimes()
         }
+        // Promote this task's goal/milestone out of Idle on first work. Called on every
+        // play because it's idempotent (each field only advances once). It must NOT be
+        // gated on the pomodoro above: pomodoros aren't scoped to a task, so one already
+        // started by another task earlier today would otherwise skip this transition.
+        setTreeStartTimes()
         scheduleNotification(at: endDate!)
     }
     
