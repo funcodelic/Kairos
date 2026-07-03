@@ -15,6 +15,9 @@ struct GoalDetailView: View {
     @Binding var path: NavigationPath
 
     @State private var isEditing = false
+    // The one milestone currently in local edit mode (freshly added via the
+    // Add button), independent of the global Edit button.
+    @State private var editingMilestoneID: PersistentIdentifier?
     @FocusState private var focusedMilestone: PersistentIdentifier?
     @FocusState private var titleFocused: Bool
 
@@ -66,6 +69,10 @@ struct GoalDetailView: View {
                             .textFieldStyle(.plain)
                             .lineLimit(1...5)
                             .foregroundStyle(.secondary)
+                            // Return in the detail field commits the goal and leaves
+                            // edit mode; the title field has no onSubmit, so Return
+                            // there does nothing.
+                            .onSubmit { isEditing = false }
                     } else {
                         Text(goal.detail)
                             .foregroundStyle(.secondary)
@@ -114,15 +121,12 @@ struct GoalDetailView: View {
             // header height (and the divider below) don't jump when toggling Edit.
             HStack {
                 // Add Milestone button
-                if isEditing {
-                    Button(action: addMilestone) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(.blue)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!isEditing)
+                Button(action: addMilestone) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(.blue)
                 }
+                .buttonStyle(.plain)
                 
                 // Header
                 Text("Milestones")
@@ -142,11 +146,16 @@ struct GoalDetailView: View {
             // Milestones
             List {
                 ForEach(orderedMilestones) { milestone in
-                    if isEditing {
+                    let isInlineEditing = editingMilestoneID == milestone.persistentModelID
+                    if isEditing || isInlineEditing {
+                        // Global Edit shows the reorder/trash chrome; a freshly added
+                        // milestone shows only its focused TextField until Return.
                         MilestoneRow(
                             milestone: milestone,
                             isEditing: isEditing,
+                            isDetailEditing: isEditing || isInlineEditing,
                             focusedMilestone: $focusedMilestone,
+                            onCommit: { commitInlineMilestone(milestone) },
                             onDelete: { delete(milestone) }
                         )
                     } else {
@@ -158,8 +167,10 @@ struct GoalDetailView: View {
                         } label: {
                             MilestoneRow(
                                 milestone: milestone,
-                                isEditing: isEditing,
+                                isEditing: false,
+                                isDetailEditing: false,
                                 focusedMilestone: $focusedMilestone,
+                                onCommit: {},
                                 onDelete: { delete(milestone) }
                             )
                         }
@@ -173,10 +184,9 @@ struct GoalDetailView: View {
         .padding()
         .navigationTitle("Goals & Milestones")
         // Publish "add milestone" to the scene so the ⇧⌘M menu command can target
-        // this Goal from anywhere in the window. Force edit mode on first so the new
-        // row's title field is visible and the cursor can land in it.
+        // this Goal from anywhere in the window. addMilestone puts just the new row
+        // into local inline-edit mode and focuses its title field.
         .focusedSceneValue(\.addMilestone, AddMilestoneAction {
-            isEditing = true
             addMilestone()
         })
         // Open unnamed goals straight into edit mode with the cursor in the title
@@ -202,9 +212,22 @@ struct GoalDetailView: View {
         // temporary id flips on the next autosave, which tears down and recreates the
         // row mid-typing and drops keyboard focus.
         try? modelContext.save()
-        // Drop the cursor straight into the new row's title field.
+        // Put just this new row into local edit mode (not the global Edit mode) and
+        // drop the cursor straight into its empty title field.
+        editingMilestoneID = milestone.persistentModelID
         DispatchQueue.main.async {
             focusedMilestone = milestone.persistentModelID
+        }
+    }
+
+    // Return was pressed on a row's TextField: leave local edit mode. If the row was
+    // a fresh inline add left blank, discard it rather than keep an empty milestone.
+    private func commitInlineMilestone(_ milestone: Milestone) {
+        let wasInline = editingMilestoneID == milestone.persistentModelID
+        editingMilestoneID = nil
+        focusedMilestone = nil
+        if wasInline && milestone.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            delete(milestone)
         }
     }
 

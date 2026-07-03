@@ -10,8 +10,10 @@ import SwiftData
 
 struct MilestoneRow: View {
     @Bindable var milestone: Milestone
-    let isEditing: Bool
+    let isEditing: Bool           // Global Edit mode: show reorder + delete chrome
+    let isDetailEditing: Bool     // Show the title TextField (global Edit or a fresh inline add)
     @FocusState.Binding var focusedMilestone: PersistentIdentifier?
+    let onCommit: () -> Void      // Return pressed — leave the row's local edit mode
     let onDelete: () -> Void
 
     var body: some View {
@@ -27,11 +29,12 @@ struct MilestoneRow: View {
                 .foregroundStyle(.white)
 
             // TextField or Text of the milestone detail
-            if isEditing {
+            if isDetailEditing {
                 TextField("Milestone", text: $milestone.title.limited(to: 60))
                     .textFieldStyle(.plain)
                     .foregroundStyle(.blue)
                     .focused($focusedMilestone, equals: milestone.persistentModelID)
+                    .onSubmit(onCommit)
             } else {
                 Text(milestone.title)
                     .foregroundStyle(.blue)
@@ -100,7 +103,9 @@ struct MilestoneRow: View {
     MilestoneRow(
         milestone: Milestone(title: "Milestone 1"),
         isEditing: true,
+        isDetailEditing: true,
         focusedMilestone: $focus,
+        onCommit: {},
         onDelete: {}
     )
     .modelContainer(for: Goal.self, inMemory: true)

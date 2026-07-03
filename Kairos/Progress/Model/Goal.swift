@@ -41,7 +41,7 @@ final class Goal {
 
     init(
         title: String,
-        detail: String = "Achieve the goal",
+        detail: String = "Goal detail",
         creationDate: Date = .now,
         priority: Int = 1,
         dueDate: Date? = nil,
