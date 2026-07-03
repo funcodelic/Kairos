@@ -32,7 +32,7 @@ struct GoalsView: View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             VStack(spacing: 0) {
                 List(selection: $selectedGoal) {
-                    ForEach(filteredGoals) { goal in
+                    ForEach(goals) { goal in
                         GoalHeader(goal: goal)
                             .tag(goal)
                     }
@@ -42,16 +42,16 @@ struct GoalsView: View {
 
                 // Bottom bar: status filter on the left, Add Goal on the right.
                 HStack {
-                    Picker("Show", selection: $statusFilter) {
-                        Text("All").tag(GoalStatus?.none)
-                        Text(GoalStatus.inProgress.rawValue).tag(GoalStatus?.some(.inProgress))
-                        Text(GoalStatus.idle.rawValue).tag(GoalStatus?.some(.idle))
-                        Text(GoalStatus.accomplished.rawValue).tag(GoalStatus?.some(.accomplished))
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-
-                    Spacer()
+//                    Picker("Show", selection: $statusFilter) {
+//                        Text("All").tag(GoalStatus?.none)
+//                        Text(GoalStatus.inProgress.rawValue).tag(GoalStatus?.some(.inProgress))
+//                        Text(GoalStatus.idle.rawValue).tag(GoalStatus?.some(.idle))
+//                        Text(GoalStatus.accomplished.rawValue).tag(GoalStatus?.some(.accomplished))
+//                    }
+//                    .pickerStyle(.menu)
+//                    .labelsHidden()
+//
+//                    Spacer()
 
                     Button(action: addGoal) {
                         Image(systemName: "plus")
