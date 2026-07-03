@@ -10,12 +10,25 @@ import SwiftData
 
 struct GoalHeader: View {
     let goal: Goal
+    // When the list is in reorder mode, show a drag handle at the leading edge
+    // (before the priority number) as the affordance for dragging to a new rank.
+    var isReordering: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(goal.title)
-                .foregroundStyle(.purple)
-                .font(.title2)
+            HStack(spacing: 8) {
+                if isReordering {
+                    Image(systemName: "line.3.horizontal")
+                        .foregroundStyle(.secondary)
+                        .font(.title3)
+                }
+                Text("\(goal.priority)")
+                    .foregroundStyle(.primary)
+                    .font(.title2)
+                Text(goal.title)
+                    .foregroundStyle(.purple)
+                    .font(.title2)
+            }
             HStack {
                 Text(goal.goalStatusString())
                 Spacer()

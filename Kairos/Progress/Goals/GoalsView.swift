@@ -12,10 +12,19 @@ import SwiftData
 
 struct GoalsView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Goal.creationDate) private var goals: [Goal]
+    // Sorted by priority so the visible order IS the priority order — that's what
+    // makes drag-to-reorder coherent (dragging a row to a new slot writes new
+    // priorities and the list stays put in the new order). creationDate is the
+    // tiebreaker so goals sharing a priority — e.g. pre-existing goals that all
+    // default to 1 before their first reorder — still get a stable, sensible order.
+    @Query(sort: [SortDescriptor(\Goal.priority), SortDescriptor(\Goal.creationDate)])
+    private var goals: [Goal]
     @State private var selectedGoal: Goal?
     // nil = "All" (no status filter).
     @State private var statusFilter: GoalStatus? = .inProgress
+    // Reorder mode: the 3-line toggle below the list turns this on, which shows a
+    // drag handle on each goal and lets the user drag to change priority.
+    @State private var isReordering = false
     // The drill-down stack for the detail column, owned here so the split view knows
     // how deep we are: at the root (GoalDetailView) the Goals list shows; once the
     // user pushes into a Milestone or Task, it collapses to give the work full width.
@@ -33,14 +42,18 @@ struct GoalsView: View {
             VStack(spacing: 0) {
                 List(selection: $selectedGoal) {
                     ForEach(goals) { goal in
-                        GoalHeader(goal: goal)
+                        GoalHeader(goal: goal, isReordering: isReordering)
                             .tag(goal)
+                            // Only draggable in reorder mode, so a normal tap still
+                            // just selects the goal.
+                            .moveDisabled(!isReordering)
                     }
                     .onDelete(perform: deleteGoals)
+                    .onMove(perform: moveGoals)
                 }
                 .listStyle(.inset)
 
-                // Bottom bar: status filter on the left, Add Goal on the right.
+                // Bottom bar: Add Goal, and the reorder-mode toggle beside it.
                 HStack {
 //                    Picker("Show", selection: $statusFilter) {
 //                        Text("All").tag(GoalStatus?.none)
@@ -59,6 +72,19 @@ struct GoalsView: View {
                             .foregroundStyle(.purple)
                     }
                     .buttonStyle(.plain)
+
+                    // Toggle reorder mode. Tinted purple while active so it reads as
+                    // "on"; tapping again returns the list to normal (tap-to-select).
+                    Button {
+                        isReordering.toggle()
+                    } label: {
+                        Image(systemName: "line.3.horizontal")
+                            .font(.title3)
+                            .foregroundStyle(isReordering ? .purple : .secondary)
+                    }
+                    .buttonStyle(.plain)
+
+                    Spacer()
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
@@ -95,7 +121,10 @@ struct GoalsView: View {
     }
 
     private func addGoal() {
-        let newGoal = Goal(title: "")
+        // New goals go to the end of the priority order: one past the current
+        // highest, so the first goal is 1, the next 2, and so on.
+        let nextPriority = (goals.map(\.priority).max() ?? 0) + 1
+        let newGoal = Goal(title: "", priority: nextPriority)
         modelContext.insert(newGoal)
         // Persist now so it has a stable id (so selection/focus don't break when its
         // temporary id flips on autosave), then select it. Empty-titled, GoalDetailView
@@ -114,14 +143,40 @@ struct GoalsView: View {
 
     private func deleteGoals(offsets: IndexSet) {
         withAnimation {
-            for index in offsets {
-                // Offsets index into the filtered list the ForEach renders.
-                let goal = filteredGoals[index]
+            // Offsets index into the same list the ForEach renders (all goals).
+            let goalsToDelete = offsets.map { goals[$0] }
+            for goal in goalsToDelete {
                 // Avoid leaving the detail pane pointing at a deleted object.
                 if selectedGoal === goal {
                     selectedGoal = nil
                 }
                 modelContext.delete(goal)
+            }
+            // Close the priority gaps the deletions leave behind: renumber the
+            // survivors 1, 2, 3… in their existing priority order so the sequence
+            // stays contiguous. (Deleting the goal at priority 3 of five turns the
+            // goals at 4 and 5 into 3 and 4.) `goals` still contains the deleted
+            // objects here — the @Query won't refresh until the next view update —
+            // so filter them out by identity.
+            let survivors = goals
+                .filter { goal in !goalsToDelete.contains { $0 === goal } }
+                .sorted { $0.priority < $1.priority }
+            for (offset, goal) in survivors.enumerated() {
+                goal.priority = offset + 1
+            }
+        }
+    }
+
+    // Dragged a goal to a new slot in the priority-sorted list. Move it within the
+    // current order, then renumber 1, 2, 3… so the dragged goal and every goal it
+    // shifted past take their new priorities. (Mirrors moveTasks in
+    // MilestoneDetailView.)
+    private func moveGoals(from source: IndexSet, to destination: Int) {
+        withAnimation {
+            var ordered = goals
+            ordered.move(fromOffsets: source, toOffset: destination)
+            for (index, goal) in ordered.enumerated() {
+                goal.priority = index + 1
             }
         }
     }

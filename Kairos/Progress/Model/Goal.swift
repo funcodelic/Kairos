@@ -22,6 +22,12 @@ final class Goal {
     var title: String
     var detail: String
     var creationDate: Date
+    // 1-based ordering rank shown to the user; lower number = higher priority.
+    // New goals take the next number after the current highest, and deleting a
+    // goal closes the gap so the sequence stays contiguous. The `= 1` default
+    // also serves as the lightweight-migration value for goals created before
+    // priority existed.
+    var priority: Int = 1
     var dueDate: Date?
     var startDate: Date?
     var isComplete: Bool
@@ -37,6 +43,7 @@ final class Goal {
         title: String,
         detail: String = "Achieve the goal",
         creationDate: Date = .now,
+        priority: Int = 1,
         dueDate: Date? = nil,
         startDate: Date? = nil,
         isComplete: Bool = false,
@@ -46,6 +53,7 @@ final class Goal {
         self.title = title
         self.detail = detail
         self.creationDate = creationDate
+        self.priority = priority
         self.dueDate = dueDate
         self.startDate = startDate
         self.isComplete = isComplete
