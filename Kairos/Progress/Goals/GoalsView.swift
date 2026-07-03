@@ -42,7 +42,7 @@ struct GoalsView: View {
             VStack(spacing: 0) {
                 List(selection: $selectedGoal) {
                     ForEach(goals) { goal in
-                        GoalHeader(goal: goal, isReordering: isReordering)
+                        GoalRow(goal: goal, isReordering: isReordering)
                             .tag(goal)
                             // Only draggable in reorder mode, so a normal tap still
                             // just selects the goal.

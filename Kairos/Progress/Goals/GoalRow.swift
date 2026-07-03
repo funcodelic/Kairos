@@ -8,7 +8,7 @@
 import SwiftUI
 import SwiftData
 
-struct GoalHeader: View {
+struct GoalRow: View {
     let goal: Goal
     // When the list is in reorder mode, show a drag handle at the leading edge
     // (before the priority number) as the affordance for dragging to a new rank.
@@ -42,6 +42,6 @@ struct GoalHeader: View {
 }
 
 #Preview {
-    GoalHeader(goal: Goal(title: "New Goal"))
+    GoalRow(goal: Goal(title: "New Goal"))
         .modelContainer(for: Goal.self, inMemory: true)
 }
