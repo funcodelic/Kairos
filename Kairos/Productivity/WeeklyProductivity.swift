@@ -21,6 +21,10 @@ struct WeeklyProductivity: View {
     private let hoursPerPomodoro = 0.5
     private let plotHeight: CGFloat = 260
 
+    // The cumulative line runs on its own scale: a full 40-hour week reaches the
+    // top of the plot, so it shares the bars' vertical extent but not their axis.
+    private let cumulativeCapHours = 40.0
+
     // A Sunday-anchored calendar so the week always runs Sunday through Saturday,
     // regardless of the device locale's first weekday.
     private var calendar: Calendar {
@@ -42,6 +46,13 @@ struct WeeklyProductivity: View {
             if days.indices.contains(index) { days[index] += hoursPerPomodoro }
         }
         return days
+    }
+
+    // A running total of hours worked through each day of the week, so the last
+    // entry equals totalHours. Drives the accrued-hours line.
+    private var cumulativeHoursByDay: [Double] {
+        var running = 0.0
+        return hoursByDay.map { running += $0; return running }
     }
 
     private var totalHours: Double { hoursByDay.reduce(0, +) }
@@ -76,25 +87,37 @@ struct WeeklyProductivity: View {
                 plot
                 xAxis
             }
+            cumulativeAxis
         }
     }
 
-    // Left gutter: 8h / 6h / 4h / 2h / 0 aligned to the gridlines and baseline.
+    // Left gutter: 8h / 6h / 4h / 2h / 0 centered on the gridlines and baseline.
     private var yAxis: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Text("8h")
-            Spacer()
-            Text("6h")
-            Spacer()
-            Text("4h")
-            Spacer()
-            Text("2h")
-            Spacer()
-            Text("0")
+        verticalAxis(["8h", "6h", "4h", "2h", "0"], color: .secondary, trailing: true)
+    }
+
+    // Right gutter: the cumulative line's own scale, 40h / 30h / 20h / 10h / 0,
+    // centered on the same gridlines the left axis labels (40h sits on the 8h line).
+    private var cumulativeAxis: some View {
+        verticalAxis(["40h", "30h", "20h", "10h", "0"], color: .green, trailing: false)
+    }
+
+    // Labels run top to bottom, each one's center placed on its gridline: the
+    // first on the top gridline, the last on the baseline, evenly spaced between.
+    // A Spacer-based VStack can't do this — its end labels pin to the edges and
+    // drift half a line-height off the line they name.
+    private func verticalAxis<S: ShapeStyle>(_ labels: [String], color: S, trailing: Bool) -> some View {
+        GeometryReader { geo in
+            ForEach(labels.indices, id: \.self) { index in
+                let fraction = CGFloat(index) / CGFloat(labels.count - 1)
+                Text(labels[index])
+                    .frame(width: geo.size.width, alignment: trailing ? .trailing : .leading)
+                    .position(x: geo.size.width / 2, y: geo.size.height * fraction)
+            }
         }
         .font(.caption2)
-        .foregroundStyle(.secondary)
-        .frame(width: 32, height: plotHeight, alignment: .trailing)
+        .foregroundStyle(color)
+        .frame(width: 32, height: plotHeight)
     }
 
     private var plot: some View {
@@ -130,9 +153,29 @@ struct WeeklyProductivity: View {
                         .frame(width: slotWidth, alignment: .center)
                     }
                 }
+
+                // Accrued hours worked across the week, laid over the bars with
+                // each data point on its day's slot center — the same centers the
+                // bars use — so the line tracks the bars column for column.
+                cumulativeLine(in: geo.size, slotWidth: slotWidth)
             }
         }
         .frame(height: plotHeight)
+    }
+
+    // The green accrued-hours line. Points climb toward the 40-hour cap: a point
+    // at the top means a full 40-hour week has been reached.
+    private func cumulativeLine(in size: CGSize, slotWidth: CGFloat) -> some View {
+        Path { path in
+            for index in 0..<dayCount {
+                let x = slotWidth * (CGFloat(index) + 0.5)
+                let fraction = min(cumulativeHoursByDay[index] / cumulativeCapHours, 1.0)
+                let y = size.height * (1 - fraction)
+                let point = CGPoint(x: x, y: y)
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+        }
+        .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
     // Day ticks under each bar: Sun, Mon, … Sat.
