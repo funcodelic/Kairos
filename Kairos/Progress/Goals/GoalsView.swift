@@ -30,6 +30,8 @@ struct GoalsView: View {
     // user pushes into a Milestone or Task, it collapses to give the work full width.
     @State private var path = NavigationPath()
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    // Drives the productivity sheet, opened by the chart button in the bottom bar.
+    @State private var showingProductivity = false
 
     // Goals matching the dropdown's selected status (all goals when "All" is picked).
     private var filteredGoals: [Goal] {
@@ -85,6 +87,18 @@ struct GoalsView: View {
                     .buttonStyle(.plain)
 
                     Spacer()
+
+                    // Opens the productivity charts in a sheet. Tinted purple while the
+                    // sheet is up, gray otherwise — same on/off treatment as the reorder
+                    // button above.
+                    Button {
+                        showingProductivity = true
+                    } label: {
+                        Image(systemName: "chart.bar")
+                            .font(.title3)
+                            .foregroundStyle(showingProductivity ? .purple : .secondary)
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
@@ -117,6 +131,9 @@ struct GoalsView: View {
         // pointing at the previous goal's (now stale) milestones/tasks.
         .onChange(of: selectedGoal) {
             path = NavigationPath()
+        }
+        .sheet(isPresented: $showingProductivity) {
+            ProductivityView()
         }
     }
 
