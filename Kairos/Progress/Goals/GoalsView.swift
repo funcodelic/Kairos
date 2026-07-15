@@ -119,12 +119,15 @@ struct GoalsView: View {
                 Text("Select a goal")
             }
         }
-        // Root (empty path) shows the Goals list; any pushed view hides it. Animate
-        // only this column change so the list slides away gradually — the detail push
-        // (path.append in the child views) stays outside the animation and is instant.
+        // Pushing into a Milestone or Task hides the Goals list to give the work full
+        // width. Backing out does NOT bring the list back on its own — it stays hidden
+        // until the user reopens it with the sidebar toggle. Animate only this column
+        // change so the list slides away gradually — the detail push (path.append in the
+        // child views) stays outside the animation and is instant.
         .onChange(of: path) {
+            guard !path.isEmpty else { return }
             withAnimation(.easeInOut(duration: 0.3)) {
-                columnVisibility = path.isEmpty ? .all : .detailOnly
+                columnVisibility = .detailOnly
             }
         }
         // Switching goals pops back to that goal's root instead of leaving the stack
