@@ -102,34 +102,34 @@ struct DailyProductivity: View {
         }
     }
 
-    // Left gutter: 0 / 30m / 1h aligned to the bottom, middle, and top gridlines.
+    // Left gutter: 1h / 30m / 0 centered on the top, middle, and bottom gridlines.
     private var yAxis: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Text("1h")
-            Spacer()
-            Text("30m")
-            Spacer()
-            Text("0")
-        }
-        .font(.callout)
-        .foregroundStyle(.orange)
-        .frame(width: 40, height: plotHeight, alignment: .trailing)
+        verticalAxis(["1h", "30m", "0"], color: .orange, trailing: true)
     }
 
-    // Right gutter: the accrued line's own scale, 8h / 4h / 0 on the top, middle,
-    // and bottom gridlines (8h sits on the 1h line). A full 8-hour day reaches the
-    // top. Mirrors yAxis's layout so the two gutters' labels line up.
+    // Right gutter: the accrued line's own scale, 8h / 4h / 0, centered on the same
+    // gridlines the left axis labels (8h sits on the 1h line). A full 8-hour day
+    // reaches the top.
     private var cumulativeAxis: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("8h")
-            Spacer()
-            Text("4h")
-            Spacer()
-            Text("0")
+        verticalAxis(["8h", "4h", "0"], color: .green, trailing: false)
+    }
+
+    // Labels run top to bottom, each one's center placed on its gridline: the
+    // first on the top gridline, the last on the baseline, evenly spaced between.
+    // A Spacer-based VStack can't do this — its end labels pin to the edges and
+    // drift half a line-height off the line they name.
+    private func verticalAxis<S: ShapeStyle>(_ labels: [String], color: S, trailing: Bool) -> some View {
+        GeometryReader { geo in
+            ForEach(labels.indices, id: \.self) { index in
+                let fraction = CGFloat(index) / CGFloat(labels.count - 1)
+                Text(labels[index])
+                    .frame(width: geo.size.width, alignment: trailing ? .trailing : .leading)
+                    .position(x: geo.size.width / 2, y: geo.size.height * fraction)
+            }
         }
         .font(.callout)
-        .foregroundStyle(.green)
-        .frame(width: 40, height: plotHeight, alignment: .leading)
+        .foregroundStyle(color)
+        .frame(width: 40, height: plotHeight)
     }
 
     private var plot: some View {
