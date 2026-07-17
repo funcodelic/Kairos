@@ -22,6 +22,10 @@ struct DailyProductivity: View {
     private let hoursPerPomodoro = 0.5
     private let plotHeight: CGFloat = 260
 
+    // The accrued-hours line runs on its own scale: a full 8-hour workday reaches
+    // the top of the plot, so it shares the bars' vertical extent but not their axis.
+    private let cumulativeCapHours = 8.0
+
     // Hours worked in each hour bin. A completed pomodoro lands in the bin of the
     // hour it started in, contributing half an hour.
     private var hoursByBin: [Double] {
@@ -36,11 +40,31 @@ struct DailyProductivity: View {
         return bins
     }
 
+    // A running total of hours worked through each hour of the day, so the last
+    // entry equals totalHours. Drives the accrued-hours line.
+    private var cumulativeHoursByBin: [Double] {
+        var running = 0.0
+        return hoursByBin.map { running += $0; return running }
+    }
+
     private var totalHours: Double { hoursByBin.reduce(0, +) }
     private var completedCount: Int { Int((totalHours / hoursPerPomodoro).rounded()) }
 
+    // Total hours worked rendered as "8h 30m", omitting a zero hours or minutes part.
+    private var workedLabel: String {
+        let totalMinutes = Int((totalHours * 60).rounded())
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        switch (hours, minutes) {
+        case (0, 0): return "0h"
+        case (_, 0): return "\(hours)h"
+        case (0, _): return "\(minutes)m"
+        default: return "\(hours)h \(minutes)m"
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 24) {
             header
             chart
         }
@@ -50,12 +74,18 @@ struct DailyProductivity: View {
     // MARK: - Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Daily Productivity")
-                .font(.title2).bold()
-            Text("\(totalHours, specifier: "%.1f")h across \(completedCount) pomodoro\(completedCount == 1 ? "" : "s")")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.title).bold()
+            HStack {
+                Text("\(workedLabel) worked across \(completedCount) pomodoro\(completedCount == 1 ? "" : "s")")
+                    .font(.title2)
+                    .foregroundStyle(.orange)
+                Spacer()
+                Text("\(workedLabel) worked")
+                    .font(.title2)
+                    .foregroundStyle(.green)
+            }
         }
     }
 
@@ -68,6 +98,7 @@ struct DailyProductivity: View {
                 plot
                 xAxis
             }
+            cumulativeAxis
         }
     }
 
@@ -80,9 +111,25 @@ struct DailyProductivity: View {
             Spacer()
             Text("0")
         }
-        .font(.caption2)
-        .foregroundStyle(.secondary)
-        .frame(width: 32, height: plotHeight, alignment: .trailing)
+        .font(.callout)
+        .foregroundStyle(.orange)
+        .frame(width: 40, height: plotHeight, alignment: .trailing)
+    }
+
+    // Right gutter: the accrued line's own scale, 8h / 4h / 0 on the top, middle,
+    // and bottom gridlines (8h sits on the 1h line). A full 8-hour day reaches the
+    // top. Mirrors yAxis's layout so the two gutters' labels line up.
+    private var cumulativeAxis: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("8h")
+            Spacer()
+            Text("4h")
+            Spacer()
+            Text("0")
+        }
+        .font(.callout)
+        .foregroundStyle(.green)
+        .frame(width: 40, height: plotHeight, alignment: .leading)
     }
 
     private var plot: some View {
@@ -114,9 +161,29 @@ struct DailyProductivity: View {
                         .frame(width: slotWidth, alignment: .center)
                     }
                 }
+
+                // Accrued hours worked across the day, laid over the bars with each
+                // data point on its bin's slot center — the same centers the bars
+                // use — so the line tracks the bars column for column.
+                cumulativeLine(in: geo.size, slotWidth: slotWidth)
             }
         }
         .frame(height: plotHeight)
+    }
+
+    // The green accrued-hours line. Points climb toward the 8-hour cap: a point at
+    // the top means a full 8-hour day has been reached.
+    private func cumulativeLine(in size: CGSize, slotWidth: CGFloat) -> some View {
+        Path { path in
+            for index in 0..<binCount {
+                let x = slotWidth * (CGFloat(index) + 0.5)
+                let fraction = min(cumulativeHoursByBin[index] / cumulativeCapHours, 1.0)
+                let y = size.height * (1 - fraction)
+                let point = CGPoint(x: x, y: y)
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+        }
+        .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
     // Hour ticks under each bar: 8a, 9a, … 12p, 1p, … 11p.
@@ -124,8 +191,8 @@ struct DailyProductivity: View {
         HStack(spacing: 0) {
             ForEach(0..<binCount, id: \.self) { index in
                 Text(hourLabel(for: index))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.callout)
+                    .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
@@ -135,7 +202,7 @@ struct DailyProductivity: View {
 
     private func hourLabel(for binIndex: Int) -> String {
         let hour = firstHour + binIndex
-        let period = hour < 12 ? "a" : "p"
+        let period = hour < 12 ? "am" : "pm"
         let twelveHour = hour % 12 == 0 ? 12 : hour % 12
         return "\(twelveHour)\(period)"
     }

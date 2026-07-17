@@ -77,8 +77,21 @@ struct MonthlyProductivity: View {
     private var totalHours: Double { hoursByDay.reduce(0, +) }
     private var completedCount: Int { Int((totalHours / hoursPerPomodoro).rounded()) }
 
+    // Total hours worked rendered as "8h 30m", omitting a zero hours or minutes part.
+    private var workedLabel: String {
+        let totalMinutes = Int((totalHours * 60).rounded())
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        switch (hours, minutes) {
+        case (0, 0): return "0h"
+        case (_, 0): return "\(hours)h"
+        case (0, _): return "\(minutes)m"
+        default: return "\(hours)h \(minutes)m"
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 24) {
             header
             chart
         }
@@ -88,12 +101,18 @@ struct MonthlyProductivity: View {
     // MARK: - Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Monthly Productivity")
-                .font(.title2).bold()
-            Text("\(totalHours, specifier: "%.1f")h across \(completedCount) pomodoro\(completedCount == 1 ? "" : "s")")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.title).bold()
+            HStack {
+                Text("\(workedLabel) worked across \(completedCount) pomodoro\(completedCount == 1 ? "" : "s")")
+                    .font(.title2)
+                    .foregroundStyle(.orange)
+                Spacer()
+                Text("\(workedLabel) worked")
+                    .font(.title2)
+                    .foregroundStyle(.green)
+            }
         }
     }
 
@@ -112,7 +131,7 @@ struct MonthlyProductivity: View {
 
     // Left gutter: 8h / 6h / 4h / 2h / 0 centered on the gridlines and baseline.
     private var yAxis: some View {
-        verticalAxis(["8h", "6h", "4h", "2h", "0"], color: .secondary, trailing: true)
+        verticalAxis(["8h", "6h", "4h", "2h", "0"], color: .orange, trailing: true)
     }
 
     // Right gutter: the cumulative lines' shared scale, 40h / 30h / 20h / 10h / 0,
@@ -134,9 +153,9 @@ struct MonthlyProductivity: View {
                     .position(x: geo.size.width / 2, y: geo.size.height * fraction)
             }
         }
-        .font(.caption2)
+        .font(.callout)
         .foregroundStyle(color)
-        .frame(width: 32, height: plotHeight)
+        .frame(width: 40, height: plotHeight)
     }
 
     private var plot: some View {
@@ -221,8 +240,8 @@ struct MonthlyProductivity: View {
         HStack(spacing: 0) {
             ForEach(0..<binCount, id: \.self) { index in
                 Text(dayLabels[index % daysPerWeek])
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.callout)
+                    .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
