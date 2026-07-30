@@ -42,6 +42,9 @@ struct GoalsView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             VStack(spacing: 0) {
+                // Today's productivity chart sits above the goals list.
+                SmallDailyProductivity()
+
                 List(selection: $selectedGoal) {
                     ForEach(goals) { goal in
                         GoalRow(goal: goal, isReordering: isReordering)
@@ -57,17 +60,6 @@ struct GoalsView: View {
 
                 // Bottom bar: Add Goal, and the reorder-mode toggle beside it.
                 HStack {
-//                    Picker("Show", selection: $statusFilter) {
-//                        Text("All").tag(GoalStatus?.none)
-//                        Text(GoalStatus.inProgress.rawValue).tag(GoalStatus?.some(.inProgress))
-//                        Text(GoalStatus.idle.rawValue).tag(GoalStatus?.some(.idle))
-//                        Text(GoalStatus.accomplished.rawValue).tag(GoalStatus?.some(.accomplished))
-//                    }
-//                    .pickerStyle(.menu)
-//                    .labelsHidden()
-//
-//                    Spacer()
-
                     Button(action: addGoal) {
                         Image(systemName: "plus")
                             .font(.title3)
