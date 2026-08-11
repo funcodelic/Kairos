@@ -20,7 +20,7 @@ struct SmallDailyProductivity: View {
     private let binCount = 16
     private let maxHours = 1.0
     private let hoursPerPomodoro = 0.5
-    private let plotHeight: CGFloat = 60
+    private let plotHeight: CGFloat = 100
 
     // The accrued-hours line runs on its own scale: a full 8-hour workday reaches
     // the top of the plot, so it shares the bars' vertical extent but not their axis.
@@ -68,7 +68,8 @@ struct SmallDailyProductivity: View {
             workedTotal
             chart
         }
-        .padding()
+        .padding(.horizontal)
+        .padding(.vertical, 34)
         .frame(maxWidth: .infinity)
         // Opaque on purpose. Left alone, the chart picks up the sidebar's vibrancy
         // material and the desktop shows through it. windowBackgroundColor is the
