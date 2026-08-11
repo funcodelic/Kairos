@@ -23,10 +23,10 @@ struct GoalRow: View {
                         .font(.title3)
                 }
                 Text("\(goal.priority)")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(goal.isComplete ? .secondary : .primary)
                     .font(.title2)
                 Text(goal.title)
-                    .foregroundStyle(.purple)
+                    .foregroundStyle(goal.isComplete ? .secondary : Color.purple)
                     .font(.title2)
             }
             HStack {
@@ -34,7 +34,7 @@ struct GoalRow: View {
                 Spacer()
                 Text(goal.minutesWorkedString)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(goal.isComplete ? .secondary: Color.purple)
             .font(.body)
         }
         .padding(.vertical, 6)

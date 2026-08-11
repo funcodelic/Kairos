@@ -26,18 +26,18 @@ struct MilestoneRow: View {
 
             // Milestone order number
             Text("\(milestone.sortOrder + 1)")
-                .foregroundStyle(.white)
+                .foregroundStyle(milestone.isComplete ? .secondary : .primary)
 
             // TextField or Text of the milestone detail
             if isDetailEditing {
                 TextField("Milestone", text: $milestone.title.limited(to: 60))
                     .textFieldStyle(.plain)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(milestone.isComplete ? .secondary : Color.blue)
                     .focused($focusedMilestone, equals: milestone.persistentModelID)
                     .onSubmit(onCommit)
             } else {
                 Text(milestone.title)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(milestone.isComplete ? .secondary : Color.blue)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             
@@ -60,12 +60,12 @@ struct MilestoneRow: View {
                 }
             } else {
                 Text(milestoneStatusString())
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(milestone.isComplete ? .secondary : Color.blue)
             }
             
             // Total time accrued working on the milestone
             Text(milestone.secondsWorkedString)
-                .foregroundStyle(.blue)
+                .foregroundStyle(milestone.isComplete ? .secondary : Color.blue)
             
             // Trash button to delete the milestone in edit mode
             // OR the chevron button for selecting the milestone
