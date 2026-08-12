@@ -34,7 +34,7 @@ struct GoalRow: View {
                 Spacer()
                 Text(goal.minutesWorkedString)
             }
-            .foregroundStyle(goal.isComplete ? .secondary: Color.purple)
+            .foregroundStyle(.secondary)
             .font(.body)
         }
         .padding(.vertical, 6)
