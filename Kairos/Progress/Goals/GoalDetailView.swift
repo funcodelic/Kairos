@@ -20,6 +20,8 @@ struct GoalDetailView: View {
     @State private var editingMilestoneID: PersistentIdentifier?
     @FocusState private var focusedMilestone: PersistentIdentifier?
     @FocusState private var titleFocused: Bool
+    // Drives the goal timeline sheet, opened by the calendar button beside the detail.
+    @State private var showingTimeline = false
 
     // Milestones in the user's manual order.
     private var orderedMilestones: [Milestone] {
@@ -64,19 +66,37 @@ struct GoalDetailView: View {
                     Text("Detail:")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    if isEditing {
-                        TextField("Goal detail", text: $goal.detail.limited(to: 100), axis: .vertical)
-                            .textFieldStyle(.plain)
-                            .lineLimit(1...5)
-                            .foregroundStyle(.secondary)
-                            // Return in the detail field commits the goal and leaves
-                            // edit mode; the title field has no onSubmit, so Return
-                            // there does nothing.
-                            .onSubmit { isEditing = false }
-                    } else {
-                        Text(goal.detail)
-                            .foregroundStyle(.secondary)
-                    }
+                    
+                    // Goal detail text with the timeline button on the far right
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if isEditing {
+                            TextField("Goal detail", text: $goal.detail.limited(to: 100), axis: .vertical)
+                                .textFieldStyle(.plain)
+                                .lineLimit(1...5)
+                                .foregroundStyle(.secondary)
+                                // Return in the detail field commits the goal and leaves
+                                // edit mode; the title field has no onSubmit, so Return
+                                // there does nothing.
+                                .onSubmit { isEditing = false }
+                        } else {
+                            Text(goal.detail)
+                                .foregroundStyle(.secondary)
+                        }
+                        
+                        Spacer()
+                        
+                        // Opens the goal's timeline in a sheet. Tinted purple while the
+                        // sheet is up, gray otherwise — same on/off treatment as the
+                        // chart button below the Goals list.
+                        Button {
+                            showingTimeline = true
+                        } label: {
+                            Image(systemName: "calendar")
+                                .font(.title3)
+                                .foregroundStyle(showingTimeline ? .purple : .secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }//end Goal Detail HStack
                 }//end Goal Detail VStack
                 .font(.title2)
                 
@@ -183,6 +203,9 @@ struct GoalDetailView: View {
         }
         .padding()
         .navigationTitle("Goals & Milestones")
+        .sheet(isPresented: $showingTimeline) {
+            GoalTimelineView(goal: goal)
+        }
         // Publish "add milestone" to the scene so the ⇧⌘M menu command can target
         // this Goal from anywhere in the window. addMilestone puts just the new row
         // into local inline-edit mode and focuses its title field.

@@ -16,6 +16,27 @@ struct MilestoneRow: View {
     let onCommit: () -> Void      // Return pressed — leave the row's local edit mode
     let onDelete: () -> Void
 
+    // Drives the due-date picker popover, opened by the calendar button.
+    @State private var showingDuePicker = false
+
+    // "due: -" until a due date is set, then e.g. "due: Fri, Jan 1, 2027".
+    private var dueLabel: String {
+        guard let dueDate = milestone.dueDate else { return "due: -" }
+        return "due: " + dueDate.formatted(
+            .dateTime.weekday(.abbreviated).month(.abbreviated).day().year()
+        )
+    }
+
+    // Bridges the optional dueDate to the non-optional Binding DatePicker needs.
+    // Opening the picker with no due date set shows now; nothing is written to
+    // the milestone until the user picks a day or changes the time.
+    private var dueDateBinding: Binding<Date> {
+        Binding(
+            get: { milestone.dueDate ?? .now },
+            set: { milestone.dueDate = $0 }
+        )
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             // Reorder handle in edit mode
@@ -43,6 +64,25 @@ struct MilestoneRow: View {
             
             // Spacer
             Spacer()
+
+            // Due date readout and picker button, set apart from the status and
+            // time worked by extra trailing padding.
+            HStack(spacing: 6) {
+                Text(dueLabel)
+
+                Button {
+                    showingDuePicker = true
+                } label: {
+                    Image(systemName: "calendar")
+                        .font(.title3)
+                }
+                .buttonStyle(.plain)
+                .popover(isPresented: $showingDuePicker) {
+                    duePicker
+                }
+            }
+            .foregroundStyle(milestone.isComplete ? .secondary : Color.blue)
+            .padding(.trailing, 16)
             
             // Milestone Completion button/status text
             if isCompletable {
@@ -86,6 +126,30 @@ struct MilestoneRow: View {
         .contentShape(Rectangle())
     }
     
+    // Month calendar to pick the day, with an hour:minute stepper field under it.
+    // Both write to the same due date, so the calendar sets the day and keeps
+    // the time, and the field sets the time and keeps the day.
+    private var duePicker: some View {
+        VStack(spacing: 12) {
+            DatePicker(
+                "Due date",
+                selection: dueDateBinding,
+                displayedComponents: .date
+            )
+            .datePickerStyle(.graphical)
+            .labelsHidden()
+
+            DatePicker(
+                "Due time",
+                selection: dueDateBinding,
+                displayedComponents: .hourAndMinute
+            )
+            .datePickerStyle(.stepperField)
+            .labelsHidden()
+        }
+        .padding()
+    }
+
     private var isCompletable: Bool {
         !milestone.isComplete &&
         !milestone.steps.isEmpty &&
