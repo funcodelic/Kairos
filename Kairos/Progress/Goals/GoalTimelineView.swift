@@ -158,7 +158,9 @@ struct GoalTimelineView: View {
             diamonds.append(Diamond(id: "Due", date: dueDate, color: .white, label: goal.title))
         }
         if let completionDate = goal.completionDate {
-            diamonds.append(Diamond(id: "Completed", date: completionDate, color: .purple))
+            // The completion diamond restates the goal's title too, so the
+            // achievement reads as the goal's without looking back to the plan.
+            diamonds.append(Diamond(id: "Completed", date: completionDate, color: .purple, label: goal.title))
         }
         return diamonds
     }
