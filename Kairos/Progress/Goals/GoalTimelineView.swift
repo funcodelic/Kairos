@@ -431,6 +431,19 @@ struct GoalTimelineView: View {
                     }
                     .position(point(for: diamond.date, in: geo.size))
             }
+
+            // Thin blue line at the start of today, so the chart shows where
+            // "now" is. Drawn last so it sits over every marker and label. Only
+            // shown while today is on the chart: a completed or overdue goal's
+            // timeline ends before today, and the line would draw off the edge.
+            if Date.now >= startSunday && Date.now < endSunday {
+                Path { path in
+                    let x = xPoint(for: .now, in: geo.size)
+                    path.move(to: CGPoint(x: x, y: 0))
+                    path.addLine(to: CGPoint(x: x, y: geo.size.height))
+                }
+                .stroke(.blue, lineWidth: 1)
+            }
         }
         .background(plotColor)
         // Anything outside the 8am–midnight range is clipped top and bottom, but
