@@ -85,15 +85,15 @@ struct GoalDetailView: View {
                         
                         Spacer()
                         
-                        // Opens the goal's timeline in a sheet. Tinted purple while the
-                        // sheet is up, gray otherwise — same on/off treatment as the
-                        // chart button below the Goals list.
+                        // Opens the goal's timeline in a sheet. Always purple, unlike
+                        // the chart button below the Goals list, which grays out when
+                        // its sheet is down.
                         Button {
                             showingTimeline = true
                         } label: {
                             Image(systemName: "calendar")
                                 .font(.title3)
-                                .foregroundStyle(showingTimeline ? .purple : .secondary)
+                                .foregroundStyle(.purple)
                         }
                         .buttonStyle(.plain)
                     }//end Goal Detail HStack

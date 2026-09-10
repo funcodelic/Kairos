@@ -23,12 +23,23 @@ struct GoalTimelineView: View {
     // Task circles are a step smaller than the other markers.
     private let circleSize: CGFloat = 6
     private let plotColor = Color.black
+    // Completed task circles. A tomato red (#FF6347) rather than the system red,
+    // which reads harsh against the black plot.
+    private let taskColor = Color(red: 255 / 255, green: 99 / 255, blue: 71 / 255)
     // Breathing room between the chart (plot, date strip, time gutter) and the
-    // sheet's edges.
+    // sheet's edges. Wider on the sides: marker labels run past the plot's edges,
+    // so a due date late in the timeline needs room for the goal's title to the
+    // right of the time gutter.
     private let chartMargin: CGFloat = 32
+    private let chartHorizontalMargin: CGFloat = 80
     // The strip under the plot holding each Sunday's date, and its gap to the plot.
     private let dateAxisHeight: CGFloat = 16
     private let dateAxisSpacing: CGFloat = 6
+    // The gutter right of the plot holding the hour labels, and its gap to the plot.
+    private let timeAxisWidth: CGFloat = 40
+    private let timeAxisSpacing: CGFloat = 8
+    // Gap between the chart title and the plot below it.
+    private let chartTitleSpacing: CGFloat = 12
     // Gridlines, dashed hour lines, and the time labels all share this fixed gray,
     // so they look the same on the black plot in light and dark mode.
     private let gridlineColor = Color(white: 0.55)
@@ -37,6 +48,11 @@ struct GoalTimelineView: View {
     // Hours that get a dashed line across the plot — the labeled hours between the
     // 8am baseline and midnight top edge, which the border already draws.
     private let dashedHours: [Double] = [12, 16, 20]
+    // How far into its day a marker sits, as a fraction of one day's width: 0
+    // would put it on the day's gridline (a Sunday's, on the first day of each
+    // week), 1 on the next day's. Halfway centers it in its day column, which is
+    // as far as it can go while still reading as that day and not the next.
+    private let markerOffsetInDay: CGFloat = 0.5
 
     // "due: -" until a due date is set, then e.g. "due: Fri, Jan 1, 2027".
     private var dueLabel: String {
@@ -175,7 +191,7 @@ struct GoalTimelineView: View {
     // MARK: - Task circles
 
     // Tasks across every step of every milestone that have been completed, each
-    // drawn as a red circle at its completion date. No label, like the steps.
+    // drawn as a tomato-red circle at its completion date. No label, like the steps.
     private var completedTasks: [TaskItem] {
         goal.milestones
             .flatMap(\.steps)
@@ -183,12 +199,23 @@ struct GoalTimelineView: View {
             .filter { $0.completionDate != nil }
     }
 
-    // Horizontal position of a date, 0 at startSunday and 1 at endSunday. Uses
-    // the day, not the exact moment — the time of day is the vertical axis.
-    private func xFraction(for date: Date) -> CGFloat {
-        let span = endSunday.timeIntervalSince(startSunday)
-        let day = calendar.startOfDay(for: date)
-        return CGFloat(day.timeIntervalSince(startSunday) / span)
+    // MARK: - Days
+
+    // Number of days the plot spans, startSunday through endSunday. Counted in
+    // calendar days so a daylight-saving change doesn't skew the grid.
+    private var dayCount: Int {
+        calendar.dateComponents([.day], from: startSunday, to: endSunday).day!
+    }
+
+    // Which day of the plot a date falls on: 0 for startSunday, dayCount for
+    // endSunday. Uses the day, not the exact moment — the time of day is the
+    // vertical axis.
+    private func dayIndex(of date: Date) -> Int {
+        calendar.dateComponents(
+            [.day],
+            from: startSunday,
+            to: calendar.startOfDay(for: date)
+        ).day!
     }
 
     // Vertical position of an hour of the day, 0 at the 8am baseline and 1 at
@@ -222,9 +249,21 @@ struct GoalTimelineView: View {
 
     // MARK: - Geometry
 
-    // The plot's full width spans startSunday to endSunday.
+    // The plot's full width spans startSunday to endSunday, one equal column
+    // per day.
+    private func widthPerDay(in size: CGSize) -> CGFloat {
+        size.width / CGFloat(dayCount)
+    }
+
+    // The left edge of a date's day column: where its gridline goes.
     private func xPoint(for date: Date, in size: CGSize) -> CGFloat {
-        size.width * xFraction(for: date)
+        widthPerDay(in: size) * CGFloat(dayIndex(of: date))
+    }
+
+    // Where a marker for a date sits horizontally: markerOffsetInDay into its
+    // day column, off the gridline.
+    private func markerX(for date: Date, in size: CGSize) -> CGFloat {
+        widthPerDay(in: size) * (CGFloat(dayIndex(of: date)) + markerOffsetInDay)
     }
 
     // The plot's full height spans 8am (bottom) to midnight (top). fraction is
@@ -236,7 +275,7 @@ struct GoalTimelineView: View {
     // Where a marker for the given date sits: its day across, its time of day up.
     private func point(for date: Date, in size: CGSize) -> CGPoint {
         CGPoint(
-            x: xPoint(for: date, in: size),
+            x: markerX(for: date, in: size),
             y: yPoint(fraction: yFraction(for: date), in: size)
         )
     }
@@ -244,8 +283,10 @@ struct GoalTimelineView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                // Due date readout, with the picker button beside it.
+                // Due date readout, with the picker button beside it. White so
+                // it reads on the black sheet in light mode too.
                 Text(dueLabel)
+                    .foregroundStyle(.white)
 
                 // Opens a month calendar to pick the goal's due date. Always purple:
                 // it's the one control here, so it doesn't use the on/off tinting
@@ -280,20 +321,36 @@ struct GoalTimelineView: View {
             // top bar, with the Sunday dates in a strip beneath it and the
             // time-of-day axis in a gutter on its right. The gutter's bottom
             // padding matches the strip so its labels line up with the plot alone.
-            HStack(alignment: .top, spacing: 8) {
-                VStack(spacing: dateAxisSpacing) {
-                    plot
-                    dateAxis
+            VStack(spacing: chartTitleSpacing) {
+                // The chart's title, in the same bold title font as the
+                // productivity charts' headings. Inset on the right by the time
+                // gutter and its gap so it centers over the plot, not the row.
+                Text("Goal: \(goal.title)")
+                    .font(.title).bold()
+                    .foregroundStyle(.purple)
+                    .frame(maxWidth: .infinity)
+                    .padding(.trailing, timeAxisWidth + timeAxisSpacing)
+
+                HStack(alignment: .top, spacing: timeAxisSpacing) {
+                    VStack(spacing: dateAxisSpacing) {
+                        plot
+                        dateAxis
+                    }
+                    timeAxis
+                        .padding(.bottom, dateAxisHeight + dateAxisSpacing)
                 }
-                timeAxis
-                    .padding(.bottom, dateAxisHeight + dateAxisSpacing)
             }
             // The top bar's own bottom padding makes up the rest of the top margin.
-            .padding([.horizontal, .bottom], chartMargin)
+            .padding(.horizontal, chartHorizontalMargin)
+            .padding(.bottom, chartMargin)
             .padding(.top, chartMargin / 2)
         }
-        // Same sheet size as ProductivityView so the two sheets feel alike.
-        .frame(minWidth: 800, minHeight: 700)
+        // Wider and a little taller than ProductivityView's sheet: sixteen-plus
+        // weeks of columns need the width, and the labels need the side margins.
+        .frame(minWidth: 1060, minHeight: 720)
+        // The whole sheet is black, not just the plot, so the chart's axes and
+        // margins sit on the same ground as the plot itself.
+        .background(Color.black)
     }
 
     // MARK: - Plot
@@ -322,11 +379,12 @@ struct GoalTimelineView: View {
             }
             .stroke(gridlineColor, lineWidth: 1)
 
-            // A red circle per completed task, placed like the diamonds. Drawn
-            // first: tasks are the finest grain, so every coarser marker sits on top.
+            // A tomato-red circle per completed task, placed like the diamonds.
+            // Drawn first: tasks are the finest grain, so every coarser marker
+            // sits on top.
             ForEach(completedTasks) { task in
                 if let completionDate = task.completionDate {
-                    circleMarker(.red)
+                    circleMarker(taskColor)
                         .position(point(for: completionDate, in: geo.size))
                 }
             }
@@ -373,8 +431,10 @@ struct GoalTimelineView: View {
             }
         }
         .background(plotColor)
-        // Anything outside the 8am–midnight range stays inside the border.
-        .clipped()
+        // Anything outside the 8am–midnight range is clipped top and bottom, but
+        // nothing is clipped on the sides: a marker label near the right edge
+        // runs past the border rather than getting cut off.
+        .clipShape(VerticalClip())
         .border(.secondary, width: 0.5)
     }
 
@@ -446,7 +506,7 @@ struct GoalTimelineView: View {
         }
         .font(.callout)
         .foregroundStyle(gridlineColor)
-        .frame(width: 40)
+        .frame(width: timeAxisWidth)
     }
 
     // Strip under the plot: each Sunday's month/day centered on its gridline.
@@ -465,6 +525,19 @@ struct GoalTimelineView: View {
         .font(.callout)
         .foregroundStyle(gridlineColor)
         .frame(height: dateAxisHeight)
+    }
+}
+
+// The frame's full height, extended far past its left and right edges: as a
+// clip shape it trims the top and bottom only.
+private struct VerticalClip: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(
+            x: rect.minX - 10_000,
+            y: rect.minY,
+            width: rect.width + 20_000,
+            height: rect.height
+        ))
     }
 }
 
