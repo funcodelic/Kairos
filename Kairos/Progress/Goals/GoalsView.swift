@@ -32,6 +32,10 @@ struct GoalsView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     // Drives the productivity sheet, opened by the chart button in the bottom bar.
     @State private var showingProductivity = false
+    // When true the detail column shows the coach chat instead of a goal. Opening it
+    // clears the goal selection, so tapping ANY goal (even the one that was selected
+    // before) is a selection change that brings the goal detail back.
+    @State private var showingChat = false
 
     // Goals matching the dropdown's selected status (all goals when "All" is picked).
     private var filteredGoals: [Goal] {
@@ -91,13 +95,27 @@ struct GoalsView: View {
                             .foregroundStyle(showingProductivity ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)
+
+                    // Opens the coach chat in the detail column. Purple while it's up;
+                    // tap again to close it.
+                    Button {
+                        showingChat.toggle()
+                        if showingChat { selectedGoal = nil }
+                    } label: {
+                        Image(systemName: "brain")
+                            .font(.title3)
+                            .foregroundStyle(showingChat ? .purple : .secondary)
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
-            if let selectedGoal {
+            if showingChat {
+                ChatView()
+            } else if let selectedGoal {
                 NavigationStack(path: $path) {
                     GoalDetailView(goal: selectedGoal, path: $path)
                         .navigationDestination(for: Milestone.self) { milestone in
@@ -126,6 +144,8 @@ struct GoalsView: View {
         // pointing at the previous goal's (now stale) milestones/tasks.
         .onChange(of: selectedGoal) {
             path = NavigationPath()
+            // Picking a goal leaves the chat and shows that goal's detail again.
+            if selectedGoal != nil { showingChat = false }
         }
         .sheet(isPresented: $showingProductivity) {
             ProductivityView()

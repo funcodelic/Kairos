@@ -14,6 +14,7 @@
 /* Begin PBXFileReference section */
 		113496A22FD7684B00EA77B4 /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
 		119BF4B02FCE7A53007B3202 /* Kairos.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kairos.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		11CF00012FF60000002BB015 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		11DD27012FF55B7C002BB015 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -40,6 +41,7 @@
 			isa = PBXGroup;
 			children = (
 				11DD27012FF55B7C002BB015 /* CLAUDE.md */,
+				11CF00012FF60000002BB015 /* Config.xcconfig */,
 				119BF4B22FCE7A53007B3202 /* Kairos */,
 				119BF4B12FCE7A53007B3202 /* Products */,
 				113496A22FD7684B00EA77B4 /* .gitignore */,
@@ -138,6 +140,7 @@
 /* Begin XCBuildConfiguration section */
 		119BF4BB2FCE7A55007B3202 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 11CF00012FF60000002BB015 /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -202,6 +205,7 @@
 		};
 		119BF4BC2FCE7A55007B3202 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 11CF00012FF60000002BB015 /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -268,9 +272,11 @@
 				DEVELOPMENT_TEAM = MHB45K4YJR;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -301,9 +307,11 @@
 				DEVELOPMENT_TEAM = MHB45K4YJR;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
