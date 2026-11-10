@@ -8,11 +8,22 @@
 import SwiftUI
 import SwiftData
 
+// SwiftUI has no way to say "quit when the last window closes", so this tiny
+// AppKit delegate does it: the red close button then ends the app.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+}
+
 @main
 struct KairosApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Pomodoro.self, Goal.self, Milestone.self, Step.self, TaskItem.self
+            Pomodoro.self, Goal.self, Milestone.self, Step.self, TaskItem.self, Fettina.self,
+            UserProfile.self, UserProfilePhoto.self, UserPerformance.self
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

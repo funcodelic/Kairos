@@ -37,7 +37,7 @@ extension WorkAccruing {
     var minutesWorkedString: String { WorkedTime.compact(secondsWorked) }
 }
 
-// TaskItem already stores secondsWorked; the rest roll up from their children.
+// TaskItem sums secondsWorked from its fettinas; the rest roll up from their children.
 extension TaskItem: WorkAccruing {}
 
 extension Step: WorkAccruing {

@@ -14,6 +14,9 @@ struct WeeklyProductivity: View {
     // rest of the app does.
     @Query private var pomodoros: [Pomodoro]
 
+    // Any day within the week being shown.
+    var date: Date = .now
+
     // The plot is 7 daily bins running Sunday through Saturday. A day caps out at
     // the 8-hour workday; two 30-minute pomodoros fill an hour.
     private let dayCount = 7
@@ -35,10 +38,10 @@ struct WeeklyProductivity: View {
 
     // Hours worked in each day bin. A completed pomodoro lands in the bin of the
     // weekday it started in, contributing half an hour, as long as it started
-    // within the week that owns Date.now().
+    // within the week that owns `date`.
     private var hoursByDay: [Double] {
         var days = Array(repeating: 0.0, count: dayCount)
-        guard let week = calendar.dateInterval(of: .weekOfYear, for: .now) else { return days }
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: date) else { return days }
         for pomodoro in pomodoros where pomodoro.isComplete {
             guard let startedAt = pomodoro.startedAt,
                   week.contains(startedAt) else { continue }
@@ -197,13 +200,16 @@ struct WeeklyProductivity: View {
         .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
-    // Day ticks under each bar: Sun, Mon, … Sat.
+    // Which of the 7 bins holds the selected day.
+    private var selectedIndex: Int { calendar.component(.weekday, from: date) - 1 }
+
+    // Day ticks under each bar: Sun, Mon, … Sat. The selected day's is orange.
     private var xAxis: some View {
         HStack(spacing: 0) {
             ForEach(0..<dayCount, id: \.self) { index in
                 Text(dayLabels[index])
                     .font(.callout)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(index == selectedIndex ? .orange : .white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)

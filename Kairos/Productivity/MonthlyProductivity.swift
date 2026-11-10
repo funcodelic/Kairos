@@ -14,10 +14,14 @@ struct MonthlyProductivity: View {
     // like the rest of the app does.
     @Query private var pomodoros: [Pomodoro]
 
+    // Any day within the last week of the window being shown.
+    var date: Date = .now
+
     // The plot is 4 weeks of 7 daily bins — this week and the 3 weeks before it,
     // Sunday through Saturday. A day caps out at the 8-hour workday; two 30-minute
     // pomodoros fill an hour.
-    private let weekCount = 4
+    static let weekCount = 4
+    private var weekCount: Int { Self.weekCount }
     private let daysPerWeek = 7
     private let maxHours = 8.0
     private let hoursPerPomodoro = 0.5
@@ -39,9 +43,9 @@ struct MonthlyProductivity: View {
     }
 
     // The Sunday that opens the window: the start of the week 3 weeks before the
-    // one that owns Date.now().
+    // one that owns `date`.
     private var windowStart: Date {
-        let thisWeekStart = calendar.dateInterval(of: .weekOfYear, for: .now)?.start ?? .now
+        let thisWeekStart = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date
         return calendar.date(byAdding: .weekOfYear, value: -(weekCount - 1), to: thisWeekStart) ?? thisWeekStart
     }
 
@@ -234,14 +238,21 @@ struct MonthlyProductivity: View {
         }
     }
 
+    // Which of the 28 bins holds the selected day. The window always ends with the
+    // selected day's week, so it's always on screen.
+    private var selectedIndex: Int {
+        calendar.dateComponents([.day], from: windowStart, to: calendar.startOfDay(for: date)).day ?? -1
+    }
+
     // Day ticks under each bar: single letters (S M T W T F S) repeated for each
-    // week so all 28 fit — the same abbreviations the productivity table uses.
+    // week so all 28 fit — the same abbreviations the productivity table uses. The
+    // selected day's is orange.
     private var xAxis: some View {
         HStack(spacing: 0) {
             ForEach(0..<binCount, id: \.self) { index in
                 Text(dayLabels[index % daysPerWeek])
                     .font(.callout)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(index == selectedIndex ? .orange : .white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)

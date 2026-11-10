@@ -31,7 +31,7 @@ struct TaskPomodoroView: View {
     @State private var endDate: Date?  // when running: the moment it fires
     @State private var remainingAtPause: TimeInterval = 0
     @State private var now = Date()
-    @State private var workedSeconds = 0 // accrued this visit, committed on exit
+    @State private var currentFettina: Fettina? // the open slice of work, while running
     @State private var reportedRunSeconds = 0 // floored elapsed already counted this run
     @State private var notificationID = UUID().uuidString
     @State private var selectedDay: Date = Date()
@@ -75,7 +75,7 @@ struct TaskPomodoroView: View {
                     .font(.title.bold())
                     .foregroundStyle(.white)
                 Spacer()
-                Text(WorkedTime.full(task.secondsWorked + workedSeconds))
+                Text(WorkedTime.full(task.secondsWorked))
                     .font(.title)
                     .monospacedDigit()
                     .foregroundStyle(.white)
@@ -168,10 +168,8 @@ struct TaskPomodoroView: View {
             }
         }
         .onDisappear {
-            // Leaving the task ends the session: commit worked time, drop any alarm.
-            task.secondsWorked += workedSeconds
-            workedSeconds = 0
-            try? modelContext.save()
+            // Leaving the task ends the session: close the open fettina, drop any alarm.
+            closeFettina()
             cancelNotification()
         }
     }
@@ -307,6 +305,7 @@ struct TaskPomodoroView: View {
         now = Date()
         endDate = now.addingTimeInterval(remainingAtPause)
         phase = .running
+        openFettina(at: now)
         // Stamp the active pomodoro's own start once.
         if pomodorosForSelectedDay.first?.startedAt == nil {
             pomodorosForSelectedDay.first?.startedAt = now
@@ -324,6 +323,7 @@ struct TaskPomodoroView: View {
         remainingAtPause = remaining
         endDate = nil
         phase = .paused
+        closeFettina()
         cancelNotification()
         pomodorosForSelectedDay.first?.numberOfInterrupts += 1
     }
@@ -333,6 +333,24 @@ struct TaskPomodoroView: View {
         endDate = nil
         phase = .complete
         pomodorosForSelectedDay.first?.completedAt = Date.now
+        closeFettina()
+    }
+
+    // MARK: - Fettinas
+
+    // Every Play/Resume starts a brand-new slice of work on this task.
+    private func openFettina(at date: Date) {
+        closeFettina()   // never leave two open at once
+        let fettina = Fettina(startTime: date)
+        task.fettinas.append(fettina)
+        currentFettina = fettina
+        try? modelContext.save()
+    }
+
+    // Pause, the pomodoro running out, or leaving the task ends the open slice.
+    private func closeFettina() {
+        currentFettina?.endTime = Date.now
+        currentFettina = nil
         try? modelContext.save()
     }
 
@@ -348,7 +366,7 @@ struct TaskPomodoroView: View {
         let elapsed = Int(duration) - Int(remaining)
         if elapsed > reportedRunSeconds {
             let delta = elapsed - reportedRunSeconds
-            workedSeconds += delta
+            currentFettina?.secondsWorked += delta
             if let pomodoro = pomodorosForSelectedDay.first {
                 pomodoro.secondsWorked = min(pomodoro.secondsWorked + delta, Pomodoro.limitSeconds)
             }

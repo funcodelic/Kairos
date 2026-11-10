@@ -14,7 +14,7 @@ struct ChatView: View {
     @State private var isAwaitingReply = false
     // The chosen model, remembered between launches.
     @AppStorage("chatModel") private var model = ChatService.defaultModel
-    @State private var availableModels = ChatService.fallbackModels
+    @State private var availableModels = ChatService.claudeModels + ChatService.fallbackModels
 
     // Whether finished replies are read aloud. Off until the speaker button is pressed.
     @State private var speaksReplies = false
@@ -59,7 +59,9 @@ struct ChatView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Picker("Model", selection: $model) {
-                    ForEach(modelChoices, id: \.self) { Text($0).tag($0) }
+                    ForEach(modelChoices, id: \.self) {
+                        Text(ChatService.displayName(for: $0)).tag($0)
+                    }
                 }
                 .pickerStyle(.menu)
                 .help("Choose the model")
@@ -77,7 +79,7 @@ struct ChatView: View {
         }
         .task {
             if let fetched = try? await service.availableModels(), !fetched.isEmpty {
-                availableModels = fetched
+                availableModels = ChatService.claudeModels + fetched
             }
         }
     }

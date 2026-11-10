@@ -14,6 +14,9 @@ struct DailyProductivity: View {
     // rest of the app does.
     @Query private var pomodoros: [Pomodoro]
 
+    // The day being shown; any moment within it will do.
+    var date: Date = .now
+
     // The plot is 16 hourly bins running 8am (8) through 11pm (23). Two 30-minute
     // pomodoros fill an hour, so a bin caps out at 1 hour of work.
     private let firstHour = 8
@@ -32,8 +35,8 @@ struct DailyProductivity: View {
         var bins = Array(repeating: 0.0, count: binCount)
         let calendar = Calendar.current
         for pomodoro in pomodoros where pomodoro.isComplete {
-            guard calendar.isDateInToday(pomodoro.createdAt),
-                  let startedAt = pomodoro.startedAt else { continue }
+            guard let startedAt = pomodoro.startedAt,
+                  calendar.isDate(startedAt, inSameDayAs: date) else { continue }
             let index = calendar.component(.hour, from: startedAt) - firstHour
             if bins.indices.contains(index) { bins[index] += hoursPerPomodoro }
         }
@@ -187,6 +190,7 @@ struct DailyProductivity: View {
     }
 
     // Hour ticks under each bar: 8a, 9a, … 12p, 1p, … 11p.
+    // Hour ticks under each bar.
     private var xAxis: some View {
         HStack(spacing: 0) {
             ForEach(0..<binCount, id: \.self) { index in

@@ -36,6 +36,9 @@ struct GoalsView: View {
     // clears the goal selection, so tapping ANY goal (even the one that was selected
     // before) is a selection change that brings the goal detail back.
     @State private var showingChat = false
+    // Same idea for the user profile. The view is built by UserProfileView.make when
+    // the button is tapped, which is what guarantees the single UserProfile.
+    @State private var profileView: UserProfileView?
 
     // Goals matching the dropdown's selected status (all goals when "All" is picked).
     private var filteredGoals: [Goal] {
@@ -100,11 +103,31 @@ struct GoalsView: View {
                     // tap again to close it.
                     Button {
                         showingChat.toggle()
-                        if showingChat { selectedGoal = nil }
+                        if showingChat {
+                            selectedGoal = nil
+                            profileView = nil
+                        }
                     } label: {
                         Image(systemName: "brain")
                             .font(.title3)
                             .foregroundStyle(showingChat ? .purple : .secondary)
+                    }
+                    .buttonStyle(.plain)
+
+                    // Opens the user profile in the detail column. Purple while it's up;
+                    // tap again to dismiss it (back to the "Select a goal" hint).
+                    Button {
+                        if profileView == nil {
+                            profileView = UserProfileView.make(in: modelContext)
+                            selectedGoal = nil
+                            showingChat = false
+                        } else {
+                            profileView = nil
+                        }
+                    } label: {
+                        Image(systemName: "person.crop.circle")
+                            .font(.title3)
+                            .foregroundStyle(profileView != nil ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)
                 }
@@ -115,6 +138,8 @@ struct GoalsView: View {
         } detail: {
             if showingChat {
                 ChatView()
+            } else if let profileView {
+                profileView
             } else if let selectedGoal {
                 NavigationStack(path: $path) {
                     GoalDetailView(goal: selectedGoal, path: $path)
@@ -145,7 +170,10 @@ struct GoalsView: View {
         .onChange(of: selectedGoal) {
             path = NavigationPath()
             // Picking a goal leaves the chat and shows that goal's detail again.
-            if selectedGoal != nil { showingChat = false }
+            if selectedGoal != nil {
+                showingChat = false
+                profileView = nil
+            }
         }
         .sheet(isPresented: $showingProductivity) {
             ProductivityView()

@@ -2,8 +2,9 @@
 //  ChatService.swift
 //  Kairos
 //
-//  Talks to the OpenAI Responses API. The key comes from Config.xcconfig (not in
-//  git) -> Info.plist's OPENAI_API_KEY -> the bundle.
+//  Talks to the OpenAI Responses API, or to the Anthropic Messages API for Claude
+//  models (ids starting "claude-"). The keys come from Config.xcconfig (not in
+//  git) -> Info.plist's OPENAI_API_KEY / ANTHROPIC_API_KEY -> the bundle.
 //
 
 import Foundation
@@ -12,6 +13,22 @@ struct ChatService {
     static let defaultModel = "gpt-5.6-terra"
     // Shown in the picker until (or if) the live list can't be fetched.
     static let fallbackModels = ["gpt-6-astra", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]
+
+    // Claude models offered in the picker, listed ahead of the GPT ones.
+    static let claudeModels = ["claude-fable-5-2"]
+    // How hard Claude thinks before replying: low, medium, high, xhigh or max.
+    static let claudeEffort = "medium"
+    private static let claudeEndpoint = URL(string: "https://api.anthropic.com/v1/messages")!
+
+    static func isClaude(_ model: String) -> Bool { model.hasPrefix("claude-") }
+
+    // The picker's label for a model id; GPT ids are shown as they are.
+    static func displayName(for model: String) -> String {
+        switch model {
+        case "claude-fable-5-2": return "Fable 5.2 (\(claudeEffort))"
+        default: return model
+        }
+    }
 
     private static let endpoint = URL(string: "https://api.openai.com/v1/responses")!
     private static let modelsEndpoint = URL(string: "https://api.openai.com/v1/models")!
@@ -30,12 +47,15 @@ struct ChatService {
 
     enum ChatError: LocalizedError {
         case missingKey
+        case missingClaudeKey
         case api(String)
 
         var errorDescription: String? {
             switch self {
             case .missingKey:
                 return "No OpenAI API key. Set OPENAI_API_KEY in Config.xcconfig and rebuild."
+            case .missingClaudeKey:
+                return "No Anthropic API key. Set ANTHROPIC_API_KEY in Config.xcconfig and rebuild."
             case .api(let message):
                 return message
             }
@@ -68,9 +88,12 @@ struct ChatService {
         let error: Detail?
     }
 
-    private var apiKey: String? {
-        let key = Bundle.main.object(forInfoDictionaryKey: "OPENAI_API_KEY") as? String
-        // An unresolved "$(OPENAI_API_KEY)" means the xcconfig wasn't applied.
+    private var apiKey: String? { bundleKey("OPENAI_API_KEY") }
+    private var claudeKey: String? { bundleKey("ANTHROPIC_API_KEY") }
+
+    private func bundleKey(_ name: String) -> String? {
+        let key = Bundle.main.object(forInfoDictionaryKey: name) as? String
+        // An unresolved "$(NAME)" means the xcconfig wasn't applied.
         guard let key, !key.isEmpty, !key.hasPrefix("$(") else { return nil }
         return key
     }
@@ -105,6 +128,7 @@ struct ChatService {
 
     // Sends the whole conversation and returns the assistant's reply text.
     func send(_ messages: [Message], model: String) async throws -> String {
+        if Self.isClaude(model) { return try await sendToClaude(messages, model: model) }
         guard let apiKey else { throw ChatError.missingKey }
 
         let input = ([Message(text: Self.coachInstructions, role: .developer)] + messages)
@@ -127,6 +151,76 @@ struct ChatService {
         let text = decoded.output
             .filter { $0.type == "message" }
             .flatMap { $0.content ?? [] }
+            .compactMap(\.text)
+            .joined(separator: "\n")
+        return text.isEmpty ? "(no reply)" : text
+    }
+
+    // MARK: - Claude
+
+    private struct ClaudeRequest: Encodable {
+        struct Turn: Encodable {
+            let role: String
+            let content: String
+        }
+        struct OutputConfig: Encodable { let effort: String }
+        let model: String
+        let max_tokens: Int
+        let system: String
+        let output_config: OutputConfig
+        // If a safety classifier declines the request, Anthropic re-runs it on
+        // another Claude model in the same call rather than returning nothing.
+        let fallbacks: String
+        let messages: [Turn]
+    }
+
+    private struct ClaudeResponse: Decodable {
+        struct Block: Decodable {
+            let type: String
+            let text: String?
+        }
+        let content: [Block]
+        let stop_reason: String?
+    }
+
+    // Same contract as `send`, against the Anthropic Messages API. The coach's
+    // instructions go in the top-level system prompt rather than a developer turn.
+    private func sendToClaude(_ messages: [Message], model: String) async throws -> String {
+        guard let claudeKey else { throw ChatError.missingClaudeKey }
+
+        let body = ClaudeRequest(
+            model: model,
+            max_tokens: 16000,
+            system: Self.coachInstructions,
+            output_config: .init(effort: Self.claudeEffort),
+            fallbacks: "default",
+            messages: messages.map { .init(role: $0.role.rawValue, content: $0.text) }
+        )
+
+        var request = URLRequest(url: Self.claudeEndpoint)
+        request.httpMethod = "POST"
+        // Claude thinks before it answers, so allow more than the default minute.
+        request.timeoutInterval = 300
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(claudeKey, forHTTPHeaderField: "x-api-key")
+        request.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
+        request.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
+        request.httpBody = try JSONEncoder().encode(body)
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            let message = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error?.message
+            throw ChatError.api(message ?? "Anthropic returned HTTP \(http.statusCode).")
+        }
+
+        let decoded = try JSONDecoder().decode(ClaudeResponse.self, from: data)
+        if decoded.stop_reason == "refusal" {
+            throw ChatError.api("Claude declined to answer that.")
+        }
+        // Thinking blocks come first and carry no text; keep only the reply.
+        let text = decoded.content
+            .filter { $0.type == "text" }
             .compactMap(\.text)
             .joined(separator: "\n")
         return text.isEmpty ? "(no reply)" : text
