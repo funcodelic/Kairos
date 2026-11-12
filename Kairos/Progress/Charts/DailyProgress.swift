@@ -189,25 +189,38 @@ struct DailyProgress: View {
         .stroke(Color.tomato, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
-    // Hour ticks under each bar: 8am, 9am, … 11pm. When compact only every fourth
-    // is shown, free to run wider than its own slot since its neighbours are blank.
+    // Which bin holds the current hour, when the day shown is today and the hour is
+    // on the chart; nil otherwise.
+    private var nowIndex: Int? {
+        let calendar = Calendar.current
+        guard calendar.isDateInToday(date) else { return nil }
+        let index = calendar.component(.hour, from: .now) - firstHour
+        return (0..<binCount).contains(index) ? index : nil
+    }
+
+    // Hour ticks under each bar: 8am, 9am, … 11pm, with the current hour's in
+    // tomato. When compact only every fourth is shown, free to run wider than its
+    // own slot since its neighbours are blank; the current hour's is shown as well,
+    // and a regular label right beside it gives way so the two don't collide.
     private var xAxis: some View {
         HStack(spacing: 0) {
             ForEach(0..<binCount, id: \.self) { index in
+                let isNow = index == nowIndex
                 if compact {
+                    let besideNow = nowIndex.map { abs($0 - index) == 1 } ?? false
                     // The blank Text keeps every slot the same width and height.
                     Text(" ")
                         .frame(maxWidth: .infinity)
                         .overlay {
-                            if index % 4 == 0 {
+                            if isNow || (index % 4 == 0 && !besideNow) {
                                 Text(hourLabel(for: index))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(isNow ? Color.tomato : Color.white)
                                     .fixedSize()
                             }
                         }
                 } else {
                     Text(hourLabel(for: index))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(isNow ? Color.tomato : Color.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .frame(maxWidth: .infinity)

@@ -443,6 +443,18 @@ struct GoalTimelineView: View {
                     path.addLine(to: CGPoint(x: x, y: geo.size.height))
                 }
                 .stroke(.blue, lineWidth: 1)
+
+                // The "now" triangle: a right-pointing arrow in the line's blue, its
+                // tip touching the today line from the left (the past side) at the
+                // current time of day. Drawn after the
+                // line, so it too sits over everything earlier on the chart. Before
+                // 8am it falls below the plot and is clipped like any other marker.
+                triangleMarker(.blue)
+                    .rotationEffect(.degrees(90))
+                    .position(
+                        x: xPoint(for: .now, in: geo.size) - diamondSize / 2,
+                        y: yPoint(fraction: yFraction(for: .now), in: geo.size)
+                    )
             }
         }
         .background(plotColor)
