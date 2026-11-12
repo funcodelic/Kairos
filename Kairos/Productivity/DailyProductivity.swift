@@ -17,13 +17,30 @@ struct DailyProductivity: View {
     // The day being shown; any moment within it will do.
     var date: Date = .now
 
+    // When set, replaces the standard header with this single title line, for
+    // hosts (like PerformanceWinView) that caption the chart themselves.
+    var title: String? = nil
+
+    // The title line's color; nil leaves it the surrounding foreground color. Hosts
+    // use it to match a border they draw around the chart.
+    var titleColor: Color? = nil
+
+    // Height of the plot area; hosts stacking several charts pass a shorter one.
+    var plotHeight: CGFloat = 260
+
+    // A smaller rendering for hosts short on room (UserPerformanceView): smaller
+    // title and axis text, tighter spacing, and only every fourth hour labelled
+    // (8am, 12pm, 4pm, 8pm) so the labels don't crowd on a narrow plot.
+    var compact = false
+
+    private var axisFont: Font { compact ? .caption : .callout }
+
     // The plot is 16 hourly bins running 8am (8) through 11pm (23). Two 30-minute
     // pomodoros fill an hour, so a bin caps out at 1 hour of work.
     private let firstHour = 8
     private let binCount = 16
     private let maxHours = 1.0
     private let hoursPerPomodoro = 0.5
-    private let plotHeight: CGFloat = 260
 
     // The accrued-hours line runs on its own scale: a full 8-hour workday reaches
     // the top of the plot, so it shares the bars' vertical extent but not their axis.
@@ -67,11 +84,17 @@ struct DailyProductivity: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            header
+        VStack(alignment: .leading, spacing: compact ? 12 : 24) {
+            if let title {
+                Text(title)
+                    .font(compact ? .headline : .title2).bold()
+                    .foregroundStyle(titleColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
+            } else {
+                header
+            }
             chart
         }
-        .padding()
+        .padding(compact ? 10 : 16)
     }
 
     // MARK: - Header
@@ -130,7 +153,7 @@ struct DailyProductivity: View {
                     .position(x: geo.size.width / 2, y: geo.size.height * fraction)
             }
         }
-        .font(.callout)
+        .font(axisFont)
         .foregroundStyle(color)
         .frame(width: 40, height: plotHeight)
     }
@@ -189,19 +212,32 @@ struct DailyProductivity: View {
         .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
-    // Hour ticks under each bar: 8a, 9a, … 12p, 1p, … 11p.
-    // Hour ticks under each bar.
+    // Hour ticks under each bar: 8am, 9am, … 11pm. When compact only every fourth
+    // is shown, free to run wider than its own slot since its neighbours are blank.
     private var xAxis: some View {
         HStack(spacing: 0) {
             ForEach(0..<binCount, id: \.self) { index in
-                Text(hourLabel(for: index))
-                    .font(.callout)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .frame(maxWidth: .infinity)
+                if compact {
+                    // The blank Text keeps every slot the same width and height.
+                    Text(" ")
+                        .frame(maxWidth: .infinity)
+                        .overlay {
+                            if index % 4 == 0 {
+                                Text(hourLabel(for: index))
+                                    .foregroundStyle(.white)
+                                    .fixedSize()
+                            }
+                        }
+                } else {
+                    Text(hourLabel(for: index))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity)
+                }
             }
         }
+        .font(axisFont)
     }
 
     private func hourLabel(for binIndex: Int) -> String {

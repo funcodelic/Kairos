@@ -2,9 +2,9 @@
 //  UserPerformanceView.swift
 //  Kairos
 //
-//  The Performance tab: the user's personal bests for hours worked in a day, a
-//  week (Sunday through Saturday) and a rolling 4-week "month", each with when it
-//  happened.
+//  The Performance tab: the user's personal best for hours worked in a day, a
+//  week (Sunday through Saturday) or a rolling 4-week "month", picked with the
+//  Daily/Weekly/Monthly selector, with that record's chart over the current one's.
 //  Computed live from the Pomodoro history; nothing is persisted.
 //
 
@@ -39,21 +39,10 @@ struct UserPerformanceView: View {
         return totals
     }
 
-    // The best bucket. On a tie the earliest wins: the record is held by whoever got
-    // there first, and beating it means exceeding it.
-    private func best(_ component: Calendar.Component) -> (start: Date, hours: Double)? {
-        hoursByBucket(component)
-            .max { a, b in a.value != b.value ? a.value < b.value : a.key > b.key }
-            .map { (start: $0.key, hours: $0.value) }
-    }
-
-    private var maxDay: (start: Date, hours: Double)? { best(.day) }
-    private var maxWeek: (start: Date, hours: Double)? { best(.weekOfYear) }
-
-    // The best rolling 4-week window: the same 4 Sunday-to-Saturday weeks the monthly
-    // chart shows, slid to wherever the total was highest. `start` is the window's
-    // first Sunday. Ties go to the earliest window, as with the other maximums.
-    private var maxMonth: (start: Date, hours: Double)? {
+    // The rolling 4-week windows: the same 4 Sunday-to-Saturday weeks the monthly
+    // chart shows, slid to every position that holds some work. `start` is the
+    // window's first Sunday.
+    private var monthWindows: [(start: Date, hours: Double)] {
         let weekCount = MonthlyProductivity.weekCount
         let weeks = hoursByBucket(.weekOfYear)
 
@@ -67,38 +56,168 @@ struct UserPerformanceView: View {
             }
         }
 
-        let windows: [(start: Date, hours: Double)] = starts.map { start in
+        return starts.map { start in
             let hours = (0..<weekCount).reduce(0.0) { total, offset in
                 let week = calendar.date(byAdding: .weekOfYear, value: offset, to: start)
                 return total + (week.flatMap { weeks[$0] } ?? 0)
             }
             return (start: start, hours: hours)
         }
-        return windows.max { a, b in a.hours != b.hours ? a.hours < b.hours : a.start > b.start }
+    }
+
+    // MARK: - Selected period
+
+    // Which record is on show: the best day, week or (rolling 4-week) month.
+    enum Period: String, CaseIterable {
+        case daily = "Daily"
+        case weekly = "Weekly"
+        case monthly = "Monthly"
+    }
+
+    @State private var period: Period = .daily
+
+    private var today: Date { calendar.startOfDay(for: .now) }
+    private var thisWeek: Date { calendar.dateInterval(of: .weekOfYear, for: .now)?.start ?? today }
+
+    // Where the current day, week or 4-week window starts. The current window is the
+    // one the monthly chart shows: this week and the three before it.
+    private var currentStart: Date {
+        switch period {
+        case .daily: today
+        case .weekly: thisWeek
+        case .monthly:
+            calendar.date(byAdding: .weekOfYear, value: -(MonthlyProductivity.weekCount - 1), to: thisWeek) ?? thisWeek
+        }
+    }
+
+    // Hours worked so far in the current day, week or 4-week window.
+    private var currentHours: Double {
+        switch period {
+        case .daily: return hoursByBucket(.day)[today] ?? 0
+        case .weekly: return hoursByBucket(.weekOfYear)[thisWeek] ?? 0
+        case .monthly:
+            let weeks = hoursByBucket(.weekOfYear)
+            return weeks.filter { $0.key >= currentStart && $0.key <= thisWeek }.values.reduce(0, +)
+        }
+    }
+
+    // The best past day, week or 4-week window: the record the current one chases.
+    // Nil until there is work from before the current period began, since the first
+    // data of its kind has nothing to be better than. (For the month that means the
+    // first four weeks: an earlier window would only be a slice of the current one.)
+    // On a tie the earliest wins: the record is held by whoever got there first.
+    private var pastBest: (start: Date, hours: Double)? {
+        let start = currentStart
+        guard hoursByBucket(.day).keys.contains(where: { $0 < start }) else { return nil }
+        let periods: [(start: Date, hours: Double)] = switch period {
+        case .daily: hoursByBucket(.day).map { (start: $0.key, hours: $0.value) }
+        case .weekly: hoursByBucket(.weekOfYear).map { (start: $0.key, hours: $0.value) }
+        case .monthly: monthWindows
+        }
+        return periods
+            .filter { $0.start < start }
+            .max { a, b in a.hours != b.hours ? a.hours < b.hours : a.start > b.start }
+    }
+
+    // The current period has toppled the past best. Matching it isn't enough.
+    private var isNewRecord: Bool {
+        guard let pastBest else { return false }
+        return currentHours > pastBest.hours
+    }
+
+    // The record on show in the top chart: the past best while it stands, otherwise
+    // the current period (which either beat it or is the first of its kind).
+    private var best: (start: Date, hours: Double) {
+        if let pastBest, !isNewRecord { return pastBest }
+        return (start: currentStart, hours: currentHours)
+    }
+
+    // No border while there is no past best. Blue on the best while it is still
+    // there to be chased; green on both once the current period has beaten it.
+    private var bestBorder: Color? {
+        if isNewRecord { return .green }
+        return pastBest == nil ? nil : .blue
+    }
+
+    // The current period has matched the past best without beating it.
+    private var isTie: Bool {
+        guard let pastBest else { return false }
+        return currentHours == pastBest.hours
+    }
+
+    // The current period's border: green once it has beaten the best; on a tie,
+    // green at the top fading to blue at the bottom (a little more and it goes
+    // green); otherwise none.
+    private var currentBorder: AnyShapeStyle? {
+        if isNewRecord { return AnyShapeStyle(Color.green) }
+        if isTie {
+            return AnyShapeStyle(LinearGradient(colors: [.green, .blue], startPoint: .top, endPoint: .bottom))
+        }
+        return nil
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Maximum Hours Worked")
-                .font(.headline)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                SegmentedTabs(options: Period.allCases, selection: $period) { $0.rawValue }
+                Text("max hours worked:")
+                    .bold()
+                    .foregroundStyle(.secondary)
+                Text(hoursLabel(best.hours))
+                    .bold()
+                    .foregroundStyle(maxColor)
+            }
 
-            row("Daily", hours: maxDay?.hours, detail: dayLabel, color: dailyColor)
-            row("Weekly", hours: maxWeek?.hours, detail: weekLabel, color: weeklyColor)
-            row("Monthly", hours: maxMonth?.hours, detail: monthLabel, color: monthlyColor)
+            // The record's chart over the current period's: the current one climbs
+            // from below the best, to matching it, to beating it. Once beaten, the
+            // current period is the best, so the two charts match and both turn green.
+            VStack(alignment: .leading, spacing: 8) {
+                card(title: "\(bestTitle) - \(hoursLabel(best.hours))", start: best.start,
+                     isCurrent: false, titleColor: bestBorder, border: bestBorder.map { AnyShapeStyle($0) })
+                card(title: "\(currentTitle) - \(hoursLabel(currentHours))", start: currentStart,
+                     isCurrent: true, titleColor: nil, border: currentBorder)
+            }
+            .frame(maxWidth: 640)
         }
         .foregroundStyle(.white)
+        .font(.title2)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func row(_ title: String, hours: Double?, detail: String?, color: Color = .white) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(title): \((hours ?? 0).formatted(.number.precision(.fractionLength(0...1))))h")
-                .foregroundStyle(color)
-            if let detail {
-                Text(detail)
-                    .foregroundStyle(.secondary)
+    // One period's chart, compact, with its border if it has one. The best's title
+    // takes its border's color (white, blue or green) to say why the border is there;
+    // the current period's title stays white.
+    private func card(title: String, start: Date, isCurrent: Bool, titleColor: Color?,
+                      border: AnyShapeStyle?) -> some View {
+        chart(title: title, titleColor: titleColor, start: start, isCurrent: isCurrent)
+            .overlay {
+                if let border {
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(border, lineWidth: 2.0)
+                }
             }
+    }
+
+    private let plotHeight: CGFloat = 110
+
+    // The productivity chart for the selected period, starting at `start`. Only the
+    // current period's chart picks out today's label.
+    @ViewBuilder
+    private func chart(title: String, titleColor: Color?, start: Date, isCurrent: Bool) -> some View {
+        switch period {
+        case .daily:
+            DailyProductivity(date: start, title: title, titleColor: titleColor, plotHeight: plotHeight, compact: true)
+        case .weekly:
+            WeeklyProductivity(date: isCurrent ? .now : start, title: title, titleColor: titleColor,
+                               plotHeight: plotHeight,
+                               compact: true, highlightsDate: isCurrent)
+        case .monthly:
+            // The monthly chart is addressed by a day in its window's last week.
+            let lastWeek = calendar.date(byAdding: .weekOfYear, value: MonthlyProductivity.weekCount - 1,
+                                         to: start) ?? start
+            MonthlyProductivity(date: isCurrent ? .now : lastWeek, title: title, titleColor: titleColor,
+                                plotHeight: plotHeight,
+                                compact: true, highlightsDate: isCurrent)
         }
     }
 
@@ -107,34 +226,39 @@ struct UserPerformanceView: View {
     private static let dateFormat = Date.FormatStyle.dateTime
         .weekday(.abbreviated).month(.abbreviated).day().year()
 
-    // "Sat, Oct 31, 2026 (9 days ago)"
-    private var dayLabel: String? {
-        guard let start = maxDay?.start else { return nil }
-        let today = calendar.startOfDay(for: .now)
-        let days = calendar.dateComponents([.day], from: start, to: today).day ?? 0
-        return "\(start.formatted(Self.dateFormat)) \(ago(days, "day"))"
+    // "1h", "2.5h"
+    private func hoursLabel(_ hours: Double) -> String {
+        "\(hours.formatted(.number.precision(.fractionLength(0...1))))h"
     }
 
-    // "Sun, Oct 25 – Sat, Oct 31, 2026 (2 weeks ago)": the Sunday that starts the best
-    // week through its Saturday, counted back in whole Sunday-start weeks.
-    private var weekLabel: String? {
-        guard let start = maxWeek?.start else { return nil }
-        return rangeLabel(from: start, weeks: 1)
+    // "Best day: Sat, Oct 31, 2026 (9 days ago)",
+    // "Best week: Sun, Oct 25 – Sat, Oct 31, 2026 (2 weeks ago)",
+    // "Best month: Sun, Oct 4 – Sat, Oct 31, 2026 (0 weeks ago)".
+    private var bestTitle: String {
+        switch period {
+        case .daily:
+            let days = calendar.dateComponents([.day], from: best.start, to: today).day ?? 0
+            return "Best day: \(best.start.formatted(Self.dateFormat)) \(ago(days, "day"))"
+        case .weekly:
+            return "Best week: \(rangeLabel(from: best.start, weeks: 1))"
+        case .monthly:
+            return "Best month: \(rangeLabel(from: best.start, weeks: MonthlyProductivity.weekCount))"
+        }
     }
 
-    // "Sun, Oct 4 – Sat, Oct 31, 2026 (0 weeks ago)": the best 4-week window, counted
-    // back from its last week.
-    private var monthLabel: String? {
-        guard let start = maxMonth?.start else { return nil }
-        return rangeLabel(from: start, weeks: MonthlyProductivity.weekCount)
+    private var currentTitle: String {
+        switch period {
+        case .daily: "Today"
+        case .weekly: "This week"
+        case .monthly: "This month"
+        }
     }
 
     // A Sunday-through-Saturday range spanning `weeks` weeks, with how many weeks ago
     // its last week was.
-    private func rangeLabel(from start: Date, weeks: Int) -> String? {
-        guard let lastWeek = calendar.date(byAdding: .weekOfYear, value: weeks - 1, to: start),
-              let saturday = calendar.date(byAdding: .day, value: 6, to: lastWeek),
-              let thisWeek = calendar.dateInterval(of: .weekOfYear, for: .now)?.start else { return nil }
+    private func rangeLabel(from start: Date, weeks: Int) -> String {
+        let lastWeek = calendar.date(byAdding: .weekOfYear, value: weeks - 1, to: start) ?? start
+        let saturday = calendar.date(byAdding: .day, value: 6, to: lastWeek) ?? lastWeek
         let days = calendar.dateComponents([.day], from: lastWeek, to: thisWeek).day ?? 0
         // The year is shown once at the end, unless the range straddles New Year's.
         let sameYear = calendar.component(.year, from: start) == calendar.component(.year, from: saturday)
@@ -160,22 +284,17 @@ struct UserPerformanceView: View {
         colors[breaks.firstIndex { hours < $0 } ?? breaks.count]
     }
 
+    // The shown best's color, for its number in the header.
     // Day: tomato < 2h, orange 2-4, green 4-6, blue 6-8, purple 8+.
-    private var dailyColor: Color {
-        color(maxDay?.hours ?? 0, breaks: [2, 4, 6, 8],
-              colors: [Self.tomato, .orange, .green, .blue, .purple])
-    }
-
     // Week: tomato < 10h, orange 10-20, green 20-30, blue 30-40, purple 40+.
-    private var weeklyColor: Color {
-        color(maxWeek?.hours ?? 0, breaks: [10, 20, 30, 40],
-              colors: [Self.tomato, .orange, .green, .blue, .purple])
-    }
-
-    // Month: four times the weekly breaks, same colors.
-    private var monthlyColor: Color {
-        color(maxMonth?.hours ?? 0, breaks: [40, 80, 120, 160],
-              colors: [Self.tomato, .orange, .green, .blue, .purple])
+    // Month: four times the weekly breaks.
+    private var maxColor: Color {
+        let breaks: [Double] = switch period {
+        case .daily: [2, 4, 6, 8]
+        case .weekly: [10, 20, 30, 40]
+        case .monthly: [40, 80, 120, 160]
+        }
+        return color(best.hours, breaks: breaks, colors: [Self.tomato, .orange, .green, .blue, .purple])
     }
 }
 
@@ -200,7 +319,7 @@ private func previewWithBestDay(hours: Int) -> some View {
     return UserPerformanceView()
         .modelContainer(container)
         .padding()
-        .frame(width: 500, height: 200)
+        .frame(width: 700, height: 520)
         .background(.black)
 }
 

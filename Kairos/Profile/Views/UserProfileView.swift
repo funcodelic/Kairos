@@ -55,14 +55,8 @@ struct UserProfileView: View {
                 .buttonStyle(.plain)
             }
 
-            Picker("Section", selection: $selectedTab) {
-                ForEach(Tab.allCases) { tab in
-                    Text(tab.rawValue).tag(tab)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 500)
+            // Not a segmented Picker: that ignores .font on macOS, and these are title2.
+            SegmentedTabs(options: Tab.allCases, selection: $selectedTab) { $0.rawValue }
 
             switch selectedTab {
             case .personal:

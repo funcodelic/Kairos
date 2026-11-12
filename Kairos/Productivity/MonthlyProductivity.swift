@@ -17,6 +17,27 @@ struct MonthlyProductivity: View {
     // Any day within the last week of the window being shown.
     var date: Date = .now
 
+    // When set, replaces the standard header with this single title line, for
+    // hosts (like UserPerformanceView) that caption the chart themselves.
+    var title: String? = nil
+
+    // The title line's color; nil leaves it the surrounding foreground color. Hosts
+    // use it to match a border they draw around the chart.
+    var titleColor: Color? = nil
+
+    // Height of the plot area; hosts stacking several charts pass a shorter one.
+    var plotHeight: CGFloat = 260
+
+    // A smaller rendering for hosts short on room: smaller title and axis text,
+    // tighter spacing.
+    var compact = false
+
+    // Whether `date`'s own day label is picked out in orange. Hosts showing a whole
+    // period rather than a selected day turn this off.
+    var highlightsDate = true
+
+    private var axisFont: Font { compact ? .caption : .callout }
+
     // The plot is 4 weeks of 7 daily bins — this week and the 3 weeks before it,
     // Sunday through Saturday. A day caps out at the 8-hour workday; two 30-minute
     // pomodoros fill an hour.
@@ -25,7 +46,6 @@ struct MonthlyProductivity: View {
     private let daysPerWeek = 7
     private let maxHours = 8.0
     private let hoursPerPomodoro = 0.5
-    private let plotHeight: CGFloat = 260
 
     // Each week's cumulative line runs on its own scale: a full 40-hour week
     // reaches the top of the plot, so the lines share the bars' vertical extent
@@ -95,11 +115,17 @@ struct MonthlyProductivity: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            header
+        VStack(alignment: .leading, spacing: compact ? 12 : 24) {
+            if let title {
+                Text(title)
+                    .font(compact ? .headline : .title2).bold()
+                    .foregroundStyle(titleColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
+            } else {
+                header
+            }
             chart
         }
-        .padding()
+        .padding(compact ? 10 : 16)
     }
 
     // MARK: - Header
@@ -157,7 +183,7 @@ struct MonthlyProductivity: View {
                     .position(x: geo.size.width / 2, y: geo.size.height * fraction)
             }
         }
-        .font(.callout)
+        .font(axisFont)
         .foregroundStyle(color)
         .frame(width: 40, height: plotHeight)
     }
@@ -251,8 +277,8 @@ struct MonthlyProductivity: View {
         HStack(spacing: 0) {
             ForEach(0..<binCount, id: \.self) { index in
                 Text(dayLabels[index % daysPerWeek])
-                    .font(.callout)
-                    .foregroundStyle(index == selectedIndex ? .orange : .white)
+                    .font(axisFont)
+                    .foregroundStyle(highlightsDate && index == selectedIndex ? .orange : .white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)

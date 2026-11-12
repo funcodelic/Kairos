@@ -36,6 +36,7 @@ struct TaskPomodoroView: View {
     @State private var notificationID = UUID().uuidString
     @State private var selectedDay: Date = Date()
     @State private var showDatePicker = false
+    @State private var showPerformanceWin = false // today vs. best day, shown on every pause and completion
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -150,6 +151,9 @@ struct TaskPomodoroView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
         .navigationTitle("Pomodoro Time")
+        .sheet(isPresented: $showPerformanceWin) {
+            PerformanceWinView()
+        }
         .onReceive(ticker) { date in
             now = date
             if phase == .running {
@@ -325,6 +329,7 @@ struct TaskPomodoroView: View {
         phase = .paused
         closeFettina()
         cancelNotification()
+        showPerformanceWin = true
         pomodorosForSelectedDay.first?.numberOfInterrupts += 1
     }
 
@@ -334,6 +339,7 @@ struct TaskPomodoroView: View {
         phase = .complete
         pomodorosForSelectedDay.first?.completedAt = Date.now
         closeFettina()
+        showPerformanceWin = true
     }
 
     // MARK: - Fettinas
