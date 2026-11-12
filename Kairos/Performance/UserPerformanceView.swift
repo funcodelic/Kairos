@@ -284,7 +284,7 @@ struct UserPerformanceView: View {
         }
     }
 
-    // The header line: "max hours worked: 1h" or "max tasks completed: 28".
+    // The header line: "max hours worked: 1h" or "max tasks completed: 28 tasks".
     private var maxCaption: String {
         switch lens {
         case .effort: "max hours worked:"
@@ -292,12 +292,8 @@ struct UserPerformanceView: View {
         }
     }
 
-    private var maxNumber: String {
-        switch lens {
-        case .effort: hoursLabel(best.hours)
-        case .progress: "\(Int(best.hours))"
-        }
-    }
+    // "1h", or "0 tasks" / "1 task" / "2 tasks".
+    private var maxNumber: String { amountLabel(best.hours) }
 
     // "Best day: Sat, Oct 31, 2026 (9 days ago)",
     // "Best week: Sun, Oct 25 – Sat, Oct 31, 2026 (2 weeks ago)",

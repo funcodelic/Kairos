@@ -84,7 +84,7 @@ struct DailyEffort: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 12 : 24) {
+        VStack(alignment: .leading, spacing: compact ? 20 : 24) {
             if let title {
                 Text(title)
                     .font(compact ? .headline : .title2).bold()

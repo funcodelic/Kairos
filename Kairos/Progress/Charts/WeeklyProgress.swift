@@ -4,7 +4,7 @@
 //
 //  One week's progress: the number of tasks completed on each day, Sunday through
 //  Saturday, with a running total across the week. The progress counterpart of
-//  WeeklyEffort, in the task items' tomato red where the effort chart is orange.
+//  WeeklyEffort, in the task items' tomato red where the effort chart is orange and green.
 //
 
 import SwiftUI
@@ -80,7 +80,7 @@ struct WeeklyProgress: View {
     private var totalTasks: Int { Int(tasksByDay.reduce(0, +)) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 12 : 24) {
+        VStack(alignment: .leading, spacing: compact ? 20 : 24) {
             if let title {
                 Text(title)
                     .font(compact ? .headline : .title2).bold()
@@ -126,7 +126,7 @@ struct WeeklyProgress: View {
     // Right gutter: the cumulative line's own scale, 500 / 250 / 0 tasks in the
     // week, centered on the same gridlines the left axis labels.
     private var cumulativeAxis: some View {
-        verticalAxis(["500", "250", "0"], color: Color.white, trailing: false)
+        verticalAxis(["500", "250", "0"], color: Color.tomato, trailing: false)
     }
 
     // Labels run top to bottom, each one's center placed on its gridline: the
@@ -183,7 +183,7 @@ struct WeeklyProgress: View {
         .frame(height: plotHeight)
     }
 
-    // The white accrued-tasks line. Points climb toward the 500-task cap.
+    // The tomato accrued-tasks line. Points climb toward the 500-task cap.
     private func cumulativeLine(in size: CGSize, slotWidth: CGFloat) -> some View {
         Path { path in
             for index in 0..<dayCount {
@@ -194,7 +194,7 @@ struct WeeklyProgress: View {
                 if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
         }
-        .stroke(Color.white, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+        .stroke(Color.tomato, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
     // Which of the 7 bins holds the selected day.

@@ -4,7 +4,7 @@
 //
 //  One day's progress: the number of tasks completed in each hour, with a running
 //  total across the day. The progress counterpart of DailyEffort, laid out the
-//  same way, in the task items' tomato red where the effort chart is orange.
+//  same way, in the task items' tomato red where the effort chart is orange and green.
 //
 
 import SwiftUI
@@ -71,7 +71,7 @@ struct DailyProgress: View {
     private var totalTasks: Int { Int(tasksByBin.reduce(0, +)) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 12 : 24) {
+        VStack(alignment: .leading, spacing: compact ? 20 : 24) {
             if let title {
                 Text(title)
                     .font(compact ? .headline : .title2).bold()
@@ -118,7 +118,7 @@ struct DailyProgress: View {
     // Right gutter: the accrued line's own scale, 100 / 50 / 0 tasks in the day,
     // centered on the same gridlines the left axis labels.
     private var cumulativeAxis: some View {
-        verticalAxis(["100", "50", "0"], color: Color.white, trailing: false)
+        verticalAxis(["100", "50", "0"], color: Color.tomato, trailing: false)
     }
 
     // Labels run top to bottom, each one's center placed on its gridline: the
@@ -175,7 +175,7 @@ struct DailyProgress: View {
         .frame(height: plotHeight)
     }
 
-    // The white accrued-tasks line. Points climb toward the 100-task cap.
+    // The tomato accrued-tasks line. Points climb toward the 100-task cap.
     private func cumulativeLine(in size: CGSize, slotWidth: CGFloat) -> some View {
         Path { path in
             for index in 0..<binCount {
@@ -186,7 +186,7 @@ struct DailyProgress: View {
                 if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
         }
-        .stroke(Color.white, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+        .stroke(Color.tomato, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
     // Hour ticks under each bar: 8am, 9am, … 11pm. When compact only every fourth

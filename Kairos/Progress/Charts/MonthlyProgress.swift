@@ -3,8 +3,8 @@
 //  Kairos
 //
 //  Four weeks of progress: the number of tasks completed on each of 28 days, with
-//  a running total per week. The progress counterpart of MonthlyEffort, in the
-//  task items' tomato red where the effort chart is orange.
+//  a running total across the whole window. The progress counterpart of MonthlyEffort, in the
+//  task items' tomato red where the effort chart is orange and green.
 //
 
 import SwiftUI
@@ -45,9 +45,9 @@ struct MonthlyProgress: View {
     private let daysPerWeek = 7
     private let maxTasks = 100.0
 
-    // Each week's cumulative line runs on its own scale: 500 tasks in the week
-    // reaches the top of the plot, matching the weekly chart.
-    private let cumulativeCapTasks = 500.0
+    // The cumulative line runs on its own scale: 2,000 tasks, four times the weekly
+    // chart's 500, reaches the top of the plot.
+    private let cumulativeCapTasks = 2000.0
 
     private var binCount: Int { weekCount * daysPerWeek }
 
@@ -81,23 +81,17 @@ struct MonthlyProgress: View {
         return days
     }
 
-    // A running total of tasks completed through each day, reset at the start of
-    // each week: one array of 7 per week. Drives the four accrued-tasks lines.
-    private var cumulativeByWeek: [[Double]] {
-        let counts = tasksByDay
-        return (0..<weekCount).map { week in
-            var running = 0.0
-            return (0..<daysPerWeek).map { day in
-                running += counts[week * daysPerWeek + day]
-                return running
-            }
-        }
+    // A running total of tasks completed through each of the 28 days, so the last
+    // entry equals totalTasks. Drives the accrued-tasks line.
+    private var cumulativeTasksByDay: [Double] {
+        var running = 0.0
+        return tasksByDay.map { running += $0; return running }
     }
 
     private var totalTasks: Int { Int(tasksByDay.reduce(0, +)) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 12 : 24) {
+        VStack(alignment: .leading, spacing: compact ? 20 : 24) {
             if let title {
                 Text(title)
                     .font(compact ? .headline : .title2).bold()
@@ -140,10 +134,10 @@ struct MonthlyProgress: View {
         verticalAxis(["100", "50", "0"], color: Color.tomato, trailing: true)
     }
 
-    // Right gutter: the cumulative lines' shared scale, 500 / 250 / 0 tasks in the
-    // week, centered on the same gridlines the left axis labels.
+    // Right gutter: the cumulative line's own scale, 2000 / 1000 / 0 tasks (four
+    // times the weekly chart's), centered on the same gridlines the left axis labels.
     private var cumulativeAxis: some View {
-        verticalAxis(["500", "250", "0"], color: Color.white, trailing: false)
+        verticalAxis(["2000", "1000", "0"], color: Color.tomato, trailing: false)
     }
 
     // Labels run top to bottom, each one's center placed on its gridline: the
@@ -195,9 +189,9 @@ struct MonthlyProgress: View {
                     }
                 }
 
-                // One accrued-tasks line per week, each laid over its own week's
-                // bars with each data point on its day's slot center.
-                cumulativeLines(in: geo.size, slotWidth: slotWidth)
+                // Accrued tasks completed across all four weeks, laid over the bars
+                // with each data point on its day's slot center.
+                cumulativeLine(in: geo.size, slotWidth: slotWidth)
             }
         }
         .frame(height: plotHeight)
@@ -214,23 +208,19 @@ struct MonthlyProgress: View {
         }
     }
 
-    // The white accrued-tasks lines, one per week. Each resets at its week's Sunday
-    // and climbs toward the 500-task cap.
-    private func cumulativeLines(in size: CGSize, slotWidth: CGFloat) -> some View {
-        let weeks = cumulativeByWeek
-        return ForEach(0..<weekCount, id: \.self) { week in
-            Path { path in
-                for day in 0..<daysPerWeek {
-                    let globalIndex = week * daysPerWeek + day
-                    let x = slotWidth * (CGFloat(globalIndex) + 0.5)
-                    let fraction = min(weeks[week][day] / cumulativeCapTasks, 1.0)
-                    let y = size.height * (1 - fraction)
-                    let point = CGPoint(x: x, y: y)
-                    if day == 0 { path.move(to: point) } else { path.addLine(to: point) }
-                }
+    // The tomato accrued-tasks line: one line across the whole window, climbing
+    // toward the 2,000-task cap.
+    private func cumulativeLine(in size: CGSize, slotWidth: CGFloat) -> some View {
+        Path { path in
+            for index in 0..<binCount {
+                let x = slotWidth * (CGFloat(index) + 0.5)
+                let fraction = min(cumulativeTasksByDay[index] / cumulativeCapTasks, 1.0)
+                let y = size.height * (1 - fraction)
+                let point = CGPoint(x: x, y: y)
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
-            .stroke(Color.white, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }
+        .stroke(Color.tomato, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
     // Which of the 28 bins holds the selected day. The window always ends with the

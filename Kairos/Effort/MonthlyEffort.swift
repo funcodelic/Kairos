@@ -47,10 +47,10 @@ struct MonthlyEffort: View {
     private let maxHours = 8.0
     private let hoursPerPomodoro = 0.5
 
-    // Each week's cumulative line runs on its own scale: a full 40-hour week
-    // reaches the top of the plot, so the lines share the bars' vertical extent
-    // but not their axis. This matches the weekly view's accrued-hours line.
-    private let cumulativeCapHours = 40.0
+    // The cumulative line runs on its own scale: four full 40-hour weeks, 160
+    // hours, reach the top of the plot, so it shares the bars' vertical extent but
+    // not their axis.
+    private let cumulativeCapHours = 160.0
 
     private var binCount: Int { weekCount * daysPerWeek }
 
@@ -85,17 +85,11 @@ struct MonthlyEffort: View {
         return days
     }
 
-    // A running total of hours worked through each day, reset at the start of each
-    // week — one array of 7 per week. Drives the four accrued-hours lines.
-    private var cumulativeByWeek: [[Double]] {
-        let hours = hoursByDay
-        return (0..<weekCount).map { week in
-            var running = 0.0
-            return (0..<daysPerWeek).map { day in
-                running += hours[week * daysPerWeek + day]
-                return running
-            }
-        }
+    // A running total of hours worked through each of the 28 days, so the last
+    // entry equals totalHours. Drives the accrued-hours line.
+    private var cumulativeHoursByDay: [Double] {
+        var running = 0.0
+        return hoursByDay.map { running += $0; return running }
     }
 
     private var totalHours: Double { hoursByDay.reduce(0, +) }
@@ -115,7 +109,7 @@ struct MonthlyEffort: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 12 : 24) {
+        VStack(alignment: .leading, spacing: compact ? 20 : 24) {
             if let title {
                 Text(title)
                     .font(compact ? .headline : .title2).bold()
@@ -164,10 +158,10 @@ struct MonthlyEffort: View {
         verticalAxis(["8h", "6h", "4h", "2h", "0"], color: .orange, trailing: true)
     }
 
-    // Right gutter: the cumulative lines' shared scale, 40h / 30h / 20h / 10h / 0,
-    // centered on the same gridlines the left axis labels (40h sits on the 8h line).
+    // Right gutter: the cumulative line's own scale, 160h / 120h / 80h / 40h / 0,
+    // centered on the same gridlines the left axis labels (160h sits on the 8h line).
     private var cumulativeAxis: some View {
-        verticalAxis(["40h", "30h", "20h", "10h", "0"], color: .green, trailing: false)
+        verticalAxis(["160h", "120h", "80h", "40h", "0"], color: .green, trailing: false)
     }
 
     // Labels run top to bottom, each one's center placed on its gridline: the
@@ -225,9 +219,9 @@ struct MonthlyEffort: View {
                     }
                 }
 
-                // One accrued-hours line per week, each laid over its own week's
-                // bars with each data point on its day's slot center.
-                cumulativeLines(in: geo.size, slotWidth: slotWidth)
+                // Accrued hours worked across all four weeks, laid over the bars
+                // with each data point on its day's slot center.
+                cumulativeLine(in: geo.size, slotWidth: slotWidth)
             }
         }
         .frame(height: plotHeight)
@@ -244,24 +238,19 @@ struct MonthlyEffort: View {
         }
     }
 
-    // The green accrued-hours lines, one per week. Each resets at its week's
-    // Sunday and climbs toward the 40-hour cap: a point at the top means a full
-    // 40-hour week was reached.
-    private func cumulativeLines(in size: CGSize, slotWidth: CGFloat) -> some View {
-        let weeks = cumulativeByWeek
-        return ForEach(0..<weekCount, id: \.self) { week in
-            Path { path in
-                for day in 0..<daysPerWeek {
-                    let globalIndex = week * daysPerWeek + day
-                    let x = slotWidth * (CGFloat(globalIndex) + 0.5)
-                    let fraction = min(weeks[week][day] / cumulativeCapHours, 1.0)
-                    let y = size.height * (1 - fraction)
-                    let point = CGPoint(x: x, y: y)
-                    if day == 0 { path.move(to: point) } else { path.addLine(to: point) }
-                }
+    // The green accrued-hours line: one line across the whole window, climbing
+    // toward the 160-hour cap. A point at the top means four full 40-hour weeks.
+    private func cumulativeLine(in size: CGSize, slotWidth: CGFloat) -> some View {
+        Path { path in
+            for index in 0..<binCount {
+                let x = slotWidth * (CGFloat(index) + 0.5)
+                let fraction = min(cumulativeHoursByDay[index] / cumulativeCapHours, 1.0)
+                let y = size.height * (1 - fraction)
+                let point = CGPoint(x: x, y: y)
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
-            .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }
+        .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
     // Which of the 28 bins holds the selected day. The window always ends with the
