@@ -2,8 +2,9 @@
 //  UserPerformance.swift
 //  Kairos
 //
-//  Simple performance metrics for the user. The maximums are placeholders for now;
-//  a later session will calculate and set them from the Pomodoro history.
+//  Simple performance metrics for the user. maxDailyHoursWorked is the best day
+//  ever, raised when a pomodoro completes (TaskPomodoroView.recordDailyMax); it sets
+//  the user's daily effort level. The weekly and monthly maximums are placeholders.
 //
 
 import Foundation

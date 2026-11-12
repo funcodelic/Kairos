@@ -37,6 +37,8 @@ struct TaskPomodoroView: View {
     @State private var selectedDay: Date = Date()
     @State private var showDatePicker = false
     @State private var showPerformanceWin = false // today vs. best day, shown on every pause and completion
+    @State private var pendingLevelUp: LevelUp? // earned by the pomodoro just completed; waits for the win sheet
+    @State private var levelUp: LevelUp? // the level-up sheet, shown once the win sheet is dismissed
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -151,8 +153,16 @@ struct TaskPomodoroView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
         .navigationTitle("Pomodoro Time")
-        .sheet(isPresented: $showPerformanceWin) {
+        // The win sheet first, then the bigger celebration, if one was earned, once
+        // it is dismissed.
+        .sheet(isPresented: $showPerformanceWin, onDismiss: {
+            levelUp = pendingLevelUp
+            pendingLevelUp = nil
+        }) {
             PerformanceWinView()
+        }
+        .sheet(item: $levelUp) { levelUp in
+            LevelUpView(levelUp: levelUp)
         }
         .onReceive(ticker) { date in
             now = date
@@ -339,7 +349,42 @@ struct TaskPomodoroView: View {
         phase = .complete
         pomodorosForSelectedDay.first?.completedAt = Date.now
         closeFettina()
+        pendingLevelUp = recordDailyMax()
         showPerformanceWin = true
+    }
+
+    // MARK: - Level
+
+    // Hours worked per day in completed pomodoros (half an hour each, counted on the
+    // day they started), keyed by the day's start. Same rule as the effort charts.
+    private var hoursByDay: [Date: Double] {
+        var totals: [Date: Double] = [:]
+        for pomodoro in pomodoros where pomodoro.isComplete {
+            guard let startedAt = pomodoro.startedAt else { continue }
+            totals[Calendar.current.startOfDay(for: startedAt), default: 0] += 0.5
+        }
+        return totals
+    }
+
+    // Called when a pomodoro completes: raises the stored best day
+    // (UserPerformance.maxDailyHoursWorked) if today now beats it, and returns the
+    // level-up to celebrate if that carried it into a higher level.
+    private func recordDailyMax() -> LevelUp? {
+        let performance = UserProfile.getInstance(in: modelContext).performance
+        let today = Calendar.current.startOfDay(for: .now)
+        let days = hoursByDay
+        let todayHours = days[today] ?? 0
+
+        // The best day before this pomodoro. The stored value is the record, but it
+        // starts at 0, so it is brought up to what the history already shows: the
+        // best earlier day, and today as it stood one pomodoro ago.
+        let earlierBest = days.filter { $0.key < today }.values.max() ?? 0
+        let oldMax = max(performance.maxDailyHoursWorked, earlierBest, todayHours - 0.5)
+        let newMax = max(oldMax, todayHours)
+
+        performance.maxDailyHoursWorked = newMax
+        try? modelContext.save()
+        return LevelUp.crossed(from: oldMax, to: newMax)
     }
 
     // MARK: - Fettinas
