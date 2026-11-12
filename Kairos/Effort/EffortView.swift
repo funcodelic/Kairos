@@ -1,5 +1,5 @@
 //
-//  ProductivityChartsView.swift
+//  EffortView.swift
 //  Kairos
 //
 //  Created by Troy Mulder on 7/3/26.
@@ -8,8 +8,8 @@
 import SwiftUI
 import SwiftData
 
-struct ProductivityView: View {
-    // The window of time the user is viewing productivity for. Its rawValue is the
+struct EffortView: View {
+    // The window of time the user is viewing effort for. Its rawValue is the
     // label shown in the selection bar.
     enum TimeRange: String, CaseIterable, Identifiable {
         case daily = "Daily"
@@ -49,11 +49,11 @@ struct ProductivityView: View {
 
             Spacer()
 
-            // The productivity view for the selected time range.
+            // The effort view for the selected time range.
             switch selectedRange {
-            case .daily: DailyProductivity(date: selectedDate)
-            case .weekly: WeeklyProductivity(date: selectedDate)
-            case .monthly: MonthlyProductivity(date: selectedDate)
+            case .daily: DailyEffort(date: selectedDate)
+            case .weekly: WeeklyEffort(date: selectedDate)
+            case .monthly: MonthlyEffort(date: selectedDate)
             }
 
             Spacer()
@@ -160,7 +160,7 @@ struct ProductivityView: View {
         case .monthly:
             // The month chart is the selected week and the 3 weeks before it.
             guard let week = calendar.dateInterval(of: .weekOfYear, for: selectedDate),
-                  let start = calendar.date(byAdding: .weekOfYear, value: -(MonthlyProductivity.weekCount - 1), to: week.start)
+                  let start = calendar.date(byAdding: .weekOfYear, value: -(MonthlyEffort.weekCount - 1), to: week.start)
             else { return nil }
             return DateInterval(start: start, end: week.end)
         }
@@ -197,6 +197,6 @@ struct ProductivityView: View {
 }
 
 #Preview {
-    ProductivityView()
+    EffortView()
         .modelContainer(for: Pomodoro.self, inMemory: true)
 }

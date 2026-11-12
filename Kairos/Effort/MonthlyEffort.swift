@@ -1,5 +1,5 @@
 //
-//  MonthlyProductivity.swift
+//  MonthlyEffort.swift
 //  Kairos
 //
 //  Created by Troy Mulder on 7/4/26.
@@ -8,7 +8,7 @@
 import SwiftUI
 import SwiftData
 
-struct MonthlyProductivity: View {
+struct MonthlyEffort: View {
     // All pomodoros ever recorded. The 4-week window is filtered out below by
     // startedAt; Calendar can't run inside a #Predicate, so we filter in Swift
     // like the rest of the app does.
@@ -132,7 +132,7 @@ struct MonthlyProductivity: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Monthly Productivity")
+            Text("Monthly Effort")
                 .font(.title).bold()
             HStack {
                 Text("\(workedLabel) worked across \(completedCount) pomodoro\(completedCount == 1 ? "" : "s")")
@@ -271,7 +271,7 @@ struct MonthlyProductivity: View {
     }
 
     // Day ticks under each bar: single letters (S M T W T F S) repeated for each
-    // week so all 28 fit — the same abbreviations the productivity table uses. The
+    // week so all 28 fit — the same abbreviations the effort table uses. The
     // selected day's is orange.
     private var xAxis: some View {
         HStack(spacing: 0) {
@@ -295,7 +295,7 @@ struct MonthlyProductivity: View {
     for pomodoro in samplePomodoros() {
         container.mainContext.insert(pomodoro)
     }
-    return MonthlyProductivity()
+    return MonthlyEffort()
         .modelContainer(container)
         .frame(width: 1000, height: 500)
 }

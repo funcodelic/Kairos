@@ -1,39 +1,18 @@
 //
-//  DailyProductivity.swift
+//  SmallDailyEffort.swift
 //  Kairos
 //
-//  Created by Troy Mulder on 7/4/26.
+//  Created by Troy Mulder on 7/28/26.
 //
 
 import SwiftUI
 import SwiftData
 
-struct DailyProductivity: View {
+struct SmallDailyEffort: View {
     // All pomodoros ever recorded. Today's are filtered out below by createdAt;
     // Calendar can't run inside a #Predicate, so we filter in Swift like the
     // rest of the app does.
     @Query private var pomodoros: [Pomodoro]
-
-    // The day being shown; any moment within it will do.
-    var date: Date = .now
-
-    // When set, replaces the standard header with this single title line, for
-    // hosts (like PerformanceWinView) that caption the chart themselves.
-    var title: String? = nil
-
-    // The title line's color; nil leaves it the surrounding foreground color. Hosts
-    // use it to match a border they draw around the chart.
-    var titleColor: Color? = nil
-
-    // Height of the plot area; hosts stacking several charts pass a shorter one.
-    var plotHeight: CGFloat = 260
-
-    // A smaller rendering for hosts short on room (UserPerformanceView): smaller
-    // title and axis text, tighter spacing, and only every fourth hour labelled
-    // (8am, 12pm, 4pm, 8pm) so the labels don't crowd on a narrow plot.
-    var compact = false
-
-    private var axisFont: Font { compact ? .caption : .callout }
 
     // The plot is 16 hourly bins running 8am (8) through 11pm (23). Two 30-minute
     // pomodoros fill an hour, so a bin caps out at 1 hour of work.
@@ -41,6 +20,7 @@ struct DailyProductivity: View {
     private let binCount = 16
     private let maxHours = 1.0
     private let hoursPerPomodoro = 0.5
+    private let plotHeight: CGFloat = 100
 
     // The accrued-hours line runs on its own scale: a full 8-hour workday reaches
     // the top of the plot, so it shares the bars' vertical extent but not their axis.
@@ -52,8 +32,8 @@ struct DailyProductivity: View {
         var bins = Array(repeating: 0.0, count: binCount)
         let calendar = Calendar.current
         for pomodoro in pomodoros where pomodoro.isComplete {
-            guard let startedAt = pomodoro.startedAt,
-                  calendar.isDate(startedAt, inSameDayAs: date) else { continue }
+            guard calendar.isDateInToday(pomodoro.createdAt),
+                  let startedAt = pomodoro.startedAt else { continue }
             let index = calendar.component(.hour, from: startedAt) - firstHour
             if bins.indices.contains(index) { bins[index] += hoursPerPomodoro }
         }
@@ -84,24 +64,33 @@ struct DailyProductivity: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 12 : 24) {
-            if let title {
-                Text(title)
-                    .font(compact ? .headline : .title2).bold()
-                    .foregroundStyle(titleColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
-            } else {
-                header
-            }
+        VStack(alignment: .leading, spacing: 24) {
+            workedTotal
             chart
         }
-        .padding(compact ? 10 : 16)
+        .padding(.horizontal)
+        .padding(.vertical, 34)
+        .frame(maxWidth: .infinity)
+        // Opaque on purpose. Left alone, the chart picks up the sidebar's vibrancy
+        // material and the desktop shows through it. windowBackgroundColor is the
+        // same gray as the toolbar above the detail pane, so the chart reads as
+        // window chrome sitting on top of the goals list.
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    // The day's total, centered under the chart: "2h 30m worked".
+    private var workedTotal: some View {
+        Text("\(workedLabel) worked")
+            .font(.title2)
+            .foregroundStyle(.green)
+            .frame(maxWidth: .infinity, alignment: .center)
     }
 
     // MARK: - Header
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Daily Productivity")
+            Text("Daily Effort")
                 .font(.title).bold()
             HStack {
                 Text("\(workedLabel) worked across \(completedCount) pomodoro\(completedCount == 1 ? "" : "s")")
@@ -153,7 +142,7 @@ struct DailyProductivity: View {
                     .position(x: geo.size.width / 2, y: geo.size.height * fraction)
             }
         }
-        .font(axisFont)
+        .font(.callout)
         .foregroundStyle(color)
         .frame(width: 40, height: plotHeight)
     }
@@ -212,32 +201,28 @@ struct DailyProductivity: View {
         .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
-    // Hour ticks under each bar: 8am, 9am, … 11pm. When compact only every fourth
-    // is shown, free to run wider than its own slot since its neighbours are blank.
+    // The bins that sit on a 4-hour mark — 8am, 12pm, 4pm, 8pm — the only ones
+    // that get an x-axis label.
+    private var fourHourMarks: [Int] {
+        (0..<binCount).filter { (firstHour + $0) % 4 == 0 }
+    }
+
+    // Ticks only at the 4-hour marks, each centered under its bar. Positioned
+    // rather than boxed into equal slots so every label renders in full — in the
+    // narrow sidebar a slot is far too thin to hold "12pm" and it would truncate
+    // to "1…".
     private var xAxis: some View {
-        HStack(spacing: 0) {
-            ForEach(0..<binCount, id: \.self) { index in
-                if compact {
-                    // The blank Text keeps every slot the same width and height.
-                    Text(" ")
-                        .frame(maxWidth: .infinity)
-                        .overlay {
-                            if index % 4 == 0 {
-                                Text(hourLabel(for: index))
-                                    .foregroundStyle(.white)
-                                    .fixedSize()
-                            }
-                        }
-                } else {
-                    Text(hourLabel(for: index))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(maxWidth: .infinity)
-                }
+        GeometryReader { geo in
+            let slotWidth = geo.size.width / CGFloat(binCount)
+            ForEach(fourHourMarks, id: \.self) { index in
+                Text(hourLabel(for: index))
+                    .fixedSize()
+                    .position(x: slotWidth * (CGFloat(index) + 0.5), y: geo.size.height / 2)
             }
         }
-        .font(axisFont)
+        .font(.callout)
+        .foregroundStyle(.white)
+        .frame(height: 16)
     }
 
     private func hourLabel(for binIndex: Int) -> String {
@@ -254,7 +239,7 @@ struct DailyProductivity: View {
     for pomodoro in samplePomodoros() {
         container.mainContext.insert(pomodoro)
     }
-    return DailyProductivity()
+    return SmallDailyEffort()
         .modelContainer(container)
         .frame(width: 800, height: 500)
 }

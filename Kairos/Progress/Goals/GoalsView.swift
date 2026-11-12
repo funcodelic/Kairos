@@ -30,8 +30,8 @@ struct GoalsView: View {
     // user pushes into a Milestone or Task, it collapses to give the work full width.
     @State private var path = NavigationPath()
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    // Drives the productivity sheet, opened by the chart button in the bottom bar.
-    @State private var showingProductivity = false
+    // Drives the effort sheet, opened by the chart button in the bottom bar.
+    @State private var showingEffort = false
     // When true the detail column shows the coach chat instead of a goal. Opening it
     // clears the goal selection, so tapping ANY goal (even the one that was selected
     // before) is a selection change that brings the goal detail back.
@@ -49,8 +49,8 @@ struct GoalsView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             VStack(spacing: 0) {
-                // Today's productivity chart sits above the goals list.
-                SmallDailyProductivity()
+                // Today's effort chart sits above the goals list.
+                SmallDailyEffort()
 
                 List(selection: $selectedGoal) {
                     ForEach(goals) { goal in
@@ -87,15 +87,15 @@ struct GoalsView: View {
 
                     Spacer()
 
-                    // Opens the productivity charts in a sheet. Tinted purple while the
+                    // Opens the effort charts in a sheet. Tinted purple while the
                     // sheet is up, gray otherwise — same on/off treatment as the reorder
                     // button above.
                     Button {
-                        showingProductivity = true
+                        showingEffort = true
                     } label: {
                         Image(systemName: "chart.bar")
                             .font(.title3)
-                            .foregroundStyle(showingProductivity ? .purple : .secondary)
+                            .foregroundStyle(showingEffort ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)
 
@@ -175,8 +175,8 @@ struct GoalsView: View {
                 profileView = nil
             }
         }
-        .sheet(isPresented: $showingProductivity) {
-            ProductivityView()
+        .sheet(isPresented: $showingEffort) {
+            EffortView()
         }
     }
 

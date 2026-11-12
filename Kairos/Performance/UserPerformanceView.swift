@@ -13,10 +13,10 @@ import SwiftData
 
 struct UserPerformanceView: View {
     // All pomodoros ever recorded. Calendar can't run inside a #Predicate, so the
-    // bucketing happens in Swift, like the productivity charts.
+    // bucketing happens in Swift, like the effort charts.
     @Query private var pomodoros: [Pomodoro]
 
-    // Same rule as the productivity charts: each completed pomodoro is half an hour,
+    // Same rule as the effort charts: each completed pomodoro is half an hour,
     // counted on the day it started.
     private let hoursPerPomodoro = 0.5
 
@@ -43,7 +43,7 @@ struct UserPerformanceView: View {
     // chart shows, slid to every position that holds some work. `start` is the
     // window's first Sunday.
     private var monthWindows: [(start: Date, hours: Double)] {
-        let weekCount = MonthlyProductivity.weekCount
+        let weekCount = MonthlyEffort.weekCount
         let weeks = hoursByBucket(.weekOfYear)
 
         // Any window containing a week with work starts 0 to weekCount-1 weeks before it.
@@ -86,7 +86,7 @@ struct UserPerformanceView: View {
         case .daily: today
         case .weekly: thisWeek
         case .monthly:
-            calendar.date(byAdding: .weekOfYear, value: -(MonthlyProductivity.weekCount - 1), to: thisWeek) ?? thisWeek
+            calendar.date(byAdding: .weekOfYear, value: -(MonthlyEffort.weekCount - 1), to: thisWeek) ?? thisWeek
         }
     }
 
@@ -160,12 +160,11 @@ struct UserPerformanceView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 SegmentedTabs(options: Period.allCases, selection: $period) { $0.rawValue }
-                Text("max hours worked:")
+                // One Text, so the number is typeset on the label's line with a
+                // normal word space, not set apart by the stack's spacing.
+                Text("max hours worked: \(Text(hoursLabel(best.hours)).foregroundStyle(maxColor))")
                     .bold()
-                    .foregroundStyle(.secondary)
-                Text(hoursLabel(best.hours))
-                    .bold()
-                    .foregroundStyle(maxColor)
+                    .foregroundStyle(.primary)
             }
 
             // The record's chart over the current period's: the current one climbs
@@ -200,22 +199,22 @@ struct UserPerformanceView: View {
 
     private let plotHeight: CGFloat = 110
 
-    // The productivity chart for the selected period, starting at `start`. Only the
+    // The effort chart for the selected period, starting at `start`. Only the
     // current period's chart picks out today's label.
     @ViewBuilder
     private func chart(title: String, titleColor: Color?, start: Date, isCurrent: Bool) -> some View {
         switch period {
         case .daily:
-            DailyProductivity(date: start, title: title, titleColor: titleColor, plotHeight: plotHeight, compact: true)
+            DailyEffort(date: start, title: title, titleColor: titleColor, plotHeight: plotHeight, compact: true)
         case .weekly:
-            WeeklyProductivity(date: isCurrent ? .now : start, title: title, titleColor: titleColor,
+            WeeklyEffort(date: isCurrent ? .now : start, title: title, titleColor: titleColor,
                                plotHeight: plotHeight,
                                compact: true, highlightsDate: isCurrent)
         case .monthly:
             // The monthly chart is addressed by a day in its window's last week.
-            let lastWeek = calendar.date(byAdding: .weekOfYear, value: MonthlyProductivity.weekCount - 1,
+            let lastWeek = calendar.date(byAdding: .weekOfYear, value: MonthlyEffort.weekCount - 1,
                                          to: start) ?? start
-            MonthlyProductivity(date: isCurrent ? .now : lastWeek, title: title, titleColor: titleColor,
+            MonthlyEffort(date: isCurrent ? .now : lastWeek, title: title, titleColor: titleColor,
                                 plotHeight: plotHeight,
                                 compact: true, highlightsDate: isCurrent)
         }
@@ -242,7 +241,7 @@ struct UserPerformanceView: View {
         case .weekly:
             return "Best week: \(rangeLabel(from: best.start, weeks: 1))"
         case .monthly:
-            return "Best month: \(rangeLabel(from: best.start, weeks: MonthlyProductivity.weekCount))"
+            return "Best month: \(rangeLabel(from: best.start, weeks: MonthlyEffort.weekCount))"
         }
     }
 

@@ -1,5 +1,5 @@
 //
-//  WeeklyProductivity.swift
+//  WeeklyEffort.swift
 //  Kairos
 //
 //  Created by Troy Mulder on 7/4/26.
@@ -8,7 +8,7 @@
 import SwiftUI
 import SwiftData
 
-struct WeeklyProductivity: View {
+struct WeeklyEffort: View {
     // All pomodoros ever recorded. This week's are filtered out below by startedAt;
     // Calendar can't run inside a #Predicate, so we filter in Swift like the
     // rest of the app does.
@@ -112,7 +112,7 @@ struct WeeklyProductivity: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Weekly Productivity")
+            Text("Weekly Effort")
                 .font(.title).bold()
             HStack {
                 Text("\(workedLabel) worked across \(completedCount) pomodoro\(completedCount == 1 ? "" : "s")")
@@ -252,7 +252,7 @@ struct WeeklyProductivity: View {
     for pomodoro in samplePomodoros() {
         container.mainContext.insert(pomodoro)
     }
-    return WeeklyProductivity()
+    return WeeklyEffort()
         .modelContainer(container)
         .frame(width: 800, height: 500)
 }

@@ -5,7 +5,7 @@
 //  Shown every time the timer is paused: the best day's chart on top and today's
 //  below it, to spur beating the best. Work is measured in full, completed
 //  pomodoros (half an hour each), counted on the day they started — the same rule
-//  as the productivity charts and UserPerformanceView.
+//  as the effort charts and UserPerformanceView.
 //
 
 import SwiftUI
@@ -123,7 +123,7 @@ struct PerformanceWinView: View {
     // One day's chart, with its border if it has one. The best day's title takes its
     // border's color; today's stays the default.
     private func card(title: String, titleColor: Color?, date: Date, border: AnyShapeStyle?) -> some View {
-        DailyProductivity(date: date, title: title, titleColor: titleColor, plotHeight: 170)
+        DailyEffort(date: date, title: title, titleColor: titleColor, plotHeight: 170)
             .overlay {
                 if let border {
                     RoundedRectangle(cornerRadius: 10)

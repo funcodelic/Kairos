@@ -325,7 +325,7 @@ struct GoalTimelineView: View {
             // padding matches the strip so its labels line up with the plot alone.
             VStack(spacing: chartTitleSpacing) {
                 // The chart's title, in the same bold title font as the
-                // productivity charts' headings. Inset on the right by the time
+                // effort charts' headings. Inset on the right by the time
                 // gutter and its gap so it centers over the plot, not the row.
                 Text("Goal: \(goal.title)")
                     .font(.title).bold()
@@ -347,7 +347,7 @@ struct GoalTimelineView: View {
             .padding(.bottom, chartMargin)
             .padding(.top, chartMargin / 2)
         }
-        // Wider and a little taller than ProductivityView's sheet: sixteen-plus
+        // Wider and a little taller than EffortView's sheet: sixteen-plus
         // weeks of columns need the width, and the labels need the side margins.
         .frame(minWidth: 1060, minHeight: 720)
         // The whole sheet is black, not just the plot, so the chart's axes and
@@ -507,7 +507,7 @@ struct GoalTimelineView: View {
     // hour's height so it lines up with the dashed line (or border) it names.
     // Positioned rather than stacked so the end labels sit on the plot's edges
     // instead of drifting half a line-height inward. (Mirrors verticalAxis in
-    // the productivity charts.)
+    // the effort charts.)
     private var timeAxis: some View {
         GeometryReader { geo in
             ForEach(labeledHours, id: \.self) { hour in
