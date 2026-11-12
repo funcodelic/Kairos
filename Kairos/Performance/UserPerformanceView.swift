@@ -2,10 +2,11 @@
 //  UserPerformanceView.swift
 //  Kairos
 //
-//  The Performance tab: the user's personal best for hours worked in a day, a
-//  week (Sunday through Saturday) or a rolling 4-week "month", picked with the
-//  Daily/Weekly/Monthly selector, with that record's chart over the current one's.
-//  Computed live from the Pomodoro history; nothing is persisted.
+//  The Performance tab, seen through one of two lenses: Effort (hours worked, from
+//  completed pomodoros) or Progress (tasks completed). For the chosen lens it shows
+//  the user's personal best day, week (Sunday through Saturday) or rolling 4-week
+//  "month", picked with the Daily/Weekly/Monthly selector, with that record's chart
+//  over the current one's. Computed live; nothing is persisted.
 //
 
 import SwiftUI
@@ -27,14 +28,44 @@ struct UserPerformanceView: View {
         return calendar
     }
 
-    // Hours worked per bucket (a day, week or month), keyed by the bucket's start.
+    // Every task; the completed ones are the Progress lens's data.
+    @Query private var tasks: [TaskItem]
+
+    // MARK: - Lens
+
+    // The two halves of performance: how hard you worked and what you got done.
+    enum Lens: String, CaseIterable {
+        case effort = "Effort"
+        case progress = "Progress"
+    }
+
+    @State private var lens: Lens = .effort
+
+    // What the chosen lens counts, as dated amounts: half an hour per completed
+    // pomodoro on the day it started, or one per completed task when it was completed.
+    // Everything below (bests, ties, borders) works on these, whichever lens is on.
+    private var events: [(date: Date, amount: Double)] {
+        switch lens {
+        case .effort:
+            pomodoros.compactMap { pomodoro in
+                guard pomodoro.isComplete, let startedAt = pomodoro.startedAt else { return nil }
+                return (date: startedAt, amount: hoursPerPomodoro)
+            }
+        case .progress:
+            tasks.compactMap { task in
+                guard task.isComplete, let completedAt = task.completionDate else { return nil }
+                return (date: completedAt, amount: 1)
+            }
+        }
+    }
+
+    // The lens's amount (hours or tasks) per bucket (a day, week or month), keyed by
+    // the bucket's start. Called "hours" below for the effort lens it began as.
     private func hoursByBucket(_ component: Calendar.Component) -> [Date: Double] {
         var totals: [Date: Double] = [:]
-        for pomodoro in pomodoros where pomodoro.isComplete {
-            guard let startedAt = pomodoro.startedAt,
-                  let bucket = calendar.dateInterval(of: component, for: startedAt)?.start
-            else { continue }
-            totals[bucket, default: 0] += hoursPerPomodoro
+        for event in events {
+            guard let bucket = calendar.dateInterval(of: component, for: event.date)?.start else { continue }
+            totals[bucket, default: 0] += event.amount
         }
         return totals
     }
@@ -158,11 +189,13 @@ struct UserPerformanceView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            SegmentedTabs(options: Lens.allCases, selection: $lens) { $0.rawValue }
+
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 SegmentedTabs(options: Period.allCases, selection: $period) { $0.rawValue }
                 // One Text, so the number is typeset on the label's line with a
                 // normal word space, not set apart by the stack's spacing.
-                Text("max hours worked: \(Text(hoursLabel(best.hours)).foregroundStyle(maxColor))")
+                Text("\(maxCaption) \(Text(maxNumber).foregroundStyle(maxColor))")
                     .bold()
                     .foregroundStyle(.primary)
             }
@@ -171,9 +204,9 @@ struct UserPerformanceView: View {
             // from below the best, to matching it, to beating it. Once beaten, the
             // current period is the best, so the two charts match and both turn green.
             VStack(alignment: .leading, spacing: 8) {
-                card(title: "\(bestTitle) - \(hoursLabel(best.hours))", start: best.start,
+                card(title: "\(bestTitle) - \(amountLabel(best.hours))", start: best.start,
                      isCurrent: false, titleColor: bestBorder, border: bestBorder.map { AnyShapeStyle($0) })
-                card(title: "\(currentTitle) - \(hoursLabel(currentHours))", start: currentStart,
+                card(title: "\(currentTitle) - \(amountLabel(currentHours))", start: currentStart,
                      isCurrent: true, titleColor: nil, border: currentBorder)
             }
             .frame(maxWidth: 640)
@@ -199,24 +232,34 @@ struct UserPerformanceView: View {
 
     private let plotHeight: CGFloat = 110
 
-    // The effort chart for the selected period, starting at `start`. Only the
+    // The chosen lens's chart for the selected period, starting at `start`. Only the
     // current period's chart picks out today's label.
     @ViewBuilder
     private func chart(title: String, titleColor: Color?, start: Date, isCurrent: Bool) -> some View {
-        switch period {
-        case .daily:
+        // The weekly chart takes any day in its week; the monthly one a day in its
+        // window's last week.
+        let lastWeek = calendar.date(byAdding: .weekOfYear, value: MonthlyEffort.weekCount - 1,
+                                     to: start) ?? start
+        let weekDate: Date = isCurrent ? .now : start
+        let monthDate: Date = isCurrent ? .now : lastWeek
+
+        switch (lens, period) {
+        case (.effort, .daily):
             DailyEffort(date: start, title: title, titleColor: titleColor, plotHeight: plotHeight, compact: true)
-        case .weekly:
-            WeeklyEffort(date: isCurrent ? .now : start, title: title, titleColor: titleColor,
-                               plotHeight: plotHeight,
-                               compact: true, highlightsDate: isCurrent)
-        case .monthly:
-            // The monthly chart is addressed by a day in its window's last week.
-            let lastWeek = calendar.date(byAdding: .weekOfYear, value: MonthlyEffort.weekCount - 1,
-                                         to: start) ?? start
-            MonthlyEffort(date: isCurrent ? .now : lastWeek, title: title, titleColor: titleColor,
-                                plotHeight: plotHeight,
-                                compact: true, highlightsDate: isCurrent)
+        case (.effort, .weekly):
+            WeeklyEffort(date: weekDate, title: title, titleColor: titleColor, plotHeight: plotHeight,
+                         compact: true, highlightsDate: isCurrent)
+        case (.effort, .monthly):
+            MonthlyEffort(date: monthDate, title: title, titleColor: titleColor, plotHeight: plotHeight,
+                          compact: true, highlightsDate: isCurrent)
+        case (.progress, .daily):
+            DailyProgress(date: start, title: title, titleColor: titleColor, plotHeight: plotHeight, compact: true)
+        case (.progress, .weekly):
+            WeeklyProgress(date: weekDate, title: title, titleColor: titleColor, plotHeight: plotHeight,
+                           compact: true, highlightsDate: isCurrent)
+        case (.progress, .monthly):
+            MonthlyProgress(date: monthDate, title: title, titleColor: titleColor, plotHeight: plotHeight,
+                            compact: true, highlightsDate: isCurrent)
         }
     }
 
@@ -228,6 +271,32 @@ struct UserPerformanceView: View {
     // "1h", "2.5h"
     private func hoursLabel(_ hours: Double) -> String {
         "\(hours.formatted(.number.precision(.fractionLength(0...1))))h"
+    }
+
+    // The amount as the chart captions give it: "2.5h" of effort, "28 tasks" (or
+    // "1 task") of progress.
+    private func amountLabel(_ amount: Double) -> String {
+        switch lens {
+        case .effort: return hoursLabel(amount)
+        case .progress:
+            let count = Int(amount)
+            return "\(count) task\(count == 1 ? "" : "s")"
+        }
+    }
+
+    // The header line: "max hours worked: 1h" or "max tasks completed: 28".
+    private var maxCaption: String {
+        switch lens {
+        case .effort: "max hours worked:"
+        case .progress: "max tasks completed:"
+        }
+    }
+
+    private var maxNumber: String {
+        switch lens {
+        case .effort: hoursLabel(best.hours)
+        case .progress: "\(Int(best.hours))"
+        }
     }
 
     // "Best day: Sat, Oct 31, 2026 (9 days ago)",
@@ -275,25 +344,25 @@ struct UserPerformanceView: View {
 
     // MARK: - Colors
 
-    private static let tomato = Color(red: 1.0, green: 0.39, blue: 0.28)
-
     // Each scale is four break points and five colors, lowest band first. A value on
     // a break point lands in the higher band (2h is orange, not tomato).
     private func color(_ hours: Double, breaks: [Double], colors: [Color]) -> Color {
         colors[breaks.firstIndex { hours < $0 } ?? breaks.count]
     }
 
-    // The shown best's color, for its number in the header.
+    // The shown best's color, for its number in the header. Progress is always the
+    // task items' tomato; effort is banded by how many hours the best is:
     // Day: tomato < 2h, orange 2-4, green 4-6, blue 6-8, purple 8+.
     // Week: tomato < 10h, orange 10-20, green 20-30, blue 30-40, purple 40+.
     // Month: four times the weekly breaks.
     private var maxColor: Color {
+        guard lens == .effort else { return .tomato }
         let breaks: [Double] = switch period {
         case .daily: [2, 4, 6, 8]
         case .weekly: [10, 20, 30, 40]
         case .monthly: [40, 80, 120, 160]
         }
-        return color(best.hours, breaks: breaks, colors: [Self.tomato, .orange, .green, .blue, .purple])
+        return color(best.hours, breaks: breaks, colors: [.tomato, .orange, .green, .blue, .purple])
     }
 }
 
@@ -304,9 +373,16 @@ struct UserPerformanceView: View {
 @MainActor
 private func previewWithBestDay(hours: Int) -> some View {
     let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: Pomodoro.self, configurations: config)
+    let container = try! ModelContainer(for: Pomodoro.self, TaskItem.self, configurations: config)
     let calendar = Calendar.current
     let day = calendar.date(byAdding: .day, value: -1, to: .now) ?? .now
+    // For the Progress lens: 28 tasks completed yesterday, 9 so far today.
+    for (taskDay, count) in [(day, 28), (Date.now, 9)] {
+        for i in 0..<count {
+            let done = calendar.date(bySettingHour: 8 + i % 9, minute: 0, second: 0, of: taskDay) ?? taskDay
+            container.mainContext.insert(TaskItem(detail: "Sample task", completionDate: done, isComplete: true))
+        }
+    }
     for i in 0..<(hours * 2) {
         let start = calendar.date(bySettingHour: 6 + i / 2, minute: (i % 2) * 30, second: 0, of: day) ?? day
         let pomodoro = Pomodoro()
@@ -318,7 +394,7 @@ private func previewWithBestDay(hours: Int) -> some View {
     return UserPerformanceView()
         .modelContainer(container)
         .padding()
-        .frame(width: 700, height: 520)
+        .frame(width: 700, height: 570)
         .background(.black)
 }
 
