@@ -28,6 +28,15 @@ struct GoalDetailView: View {
         goal.milestones.sorted { $0.sortOrder < $1.sortOrder }
     }
 
+    // The goal's due date beside the "due:" label: "-" until one is set, then e.g.
+    // "Fri, Jan 1, 2027". Same format as the timeline sheet's readout.
+    private var dueDateLabel: String {
+        guard let dueDate = goal.dueDate else { return "-" }
+        return dueDate.formatted(
+            .dateTime.weekday(.abbreviated).month(.abbreviated).day().year()
+        )
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 16) {
@@ -85,6 +94,13 @@ struct GoalDetailView: View {
                         
                         Spacer()
                         
+                        // Due label and date texts
+                        Text("due:")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                        Text(dueDateLabel)
+                            .font(.title3)
+                            .foregroundStyle(.primary)
                         // Opens the goal's timeline in a sheet. Always purple, unlike
                         // the chart button below the Goals list, which grays out when
                         // its sheet is down.

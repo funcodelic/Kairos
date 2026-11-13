@@ -2,7 +2,7 @@
 //  PerformanceWinView.swift
 //  Kairos
 //
-//  Shown every time the timer is paused: the best day's chart on top and today's
+//  Shown when a pomodoro completes: the best day's chart on top and today's
 //  below it, to spur beating the best. Work is measured in full, completed
 //  pomodoros (half an hour each), counted on the day they started — the same rule
 //  as the effort charts and UserPerformanceView.

@@ -54,10 +54,11 @@ struct GoalTimelineView: View {
     // as far as it can go while still reading as that day and not the next.
     private let markerOffsetInDay: CGFloat = 0.5
 
-    // "due: -" until a due date is set, then e.g. "due: Fri, Jan 1, 2027".
-    private var dueLabel: String {
-        guard let dueDate = goal.dueDate else { return "due: -" }
-        return "due: " + dueDate.formatted(
+    // The due date beside the "due:" label: "-" until one is set, then e.g.
+    // "Fri, Jan 1, 2027".
+    private var dueDateLabel: String {
+        guard let dueDate = goal.dueDate else { return "-" }
+        return dueDate.formatted(
             .dateTime.weekday(.abbreviated).month(.abbreviated).day().year()
         )
     }
@@ -285,9 +286,12 @@ struct GoalTimelineView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                // Due date readout, with the picker button beside it. White so
-                // it reads on the black sheet in light mode too.
-                Text(dueLabel)
+                // Due date readout, with the picker button beside it: a gray
+                // "due:" label, then the date. Fixed gray and white, not .secondary
+                // and .primary, so they read on the black sheet in light mode too.
+                Text("due:")
+                    .foregroundStyle(.gray)
+                Text(dueDateLabel)
                     .foregroundStyle(.white)
 
                 // Opens a month calendar to pick the goal's due date. Always purple:

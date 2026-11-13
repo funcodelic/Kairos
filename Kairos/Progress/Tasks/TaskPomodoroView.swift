@@ -36,7 +36,7 @@ struct TaskPomodoroView: View {
     @State private var notificationID = UUID().uuidString
     @State private var selectedDay: Date = Date()
     @State private var showDatePicker = false
-    @State private var showPerformanceWin = false // today vs. best day, shown on every pause and completion
+    @State private var showPerformanceWin = false // today vs. best day, shown when a pomodoro completes
     @State private var pendingLevelUp: LevelUp? // earned by the pomodoro just completed; waits for the win sheet
     @State private var levelUp: LevelUp? // the level-up sheet, shown once the win sheet is dismissed
 
@@ -339,7 +339,6 @@ struct TaskPomodoroView: View {
         phase = .paused
         closeFettina()
         cancelNotification()
-        showPerformanceWin = true
         pomodorosForSelectedDay.first?.numberOfInterrupts += 1
     }
 
