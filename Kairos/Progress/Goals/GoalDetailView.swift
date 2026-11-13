@@ -116,40 +116,49 @@ struct GoalDetailView: View {
                 }//end Goal Detail VStack
                 .font(.title2)
                 
-                // Goal Status
-                VStack(alignment: .leading, spacing: 6) {
-                    // Status: header
-                    Text("Status:")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    
-                    // Goal status and completion button
-                    HStack(spacing: 6) {
-                        // Goal Status
-                        Text(goal.goalStatusString())
+                // Goal Status, with the race against time beside it. Top-aligned so
+                // the race's "Progress" label sits level with the "Status:" label.
+                HStack(alignment: .top, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        // Status: header
+                        Text("Status:")
+                            .font(.caption)
                             .foregroundStyle(.secondary)
+                    
+                        // Goal status and completion button
+                        HStack(spacing: 6) {
+                            // Goal Status
+                            Text(goal.goalStatusString())
+                                .foregroundStyle(.secondary)
                         
-                        // Accomplish Goal button
-                        if isCompletable {
-                            Button("Accomplish") {
-                                goal.isComplete = true
-                                goal.completionDate = Date.now
-                                goal.status = .accomplished
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.purple)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(.purple, lineWidth: 1)
+                            // Accomplish Goal button
+                            if isCompletable {
+                                Button("Accomplish") {
+                                    goal.isComplete = true
+                                    goal.completionDate = Date.now
+                                    goal.status = .accomplished
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.purple)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .stroke(.purple, lineWidth: 1)
+                                }
                             }
                         }
-                        
-                        Spacer()
-                    }
-                    .font(.title2)
-                }//end Goal Status VStack
+                        .font(.title2)
+                    }//end Goal Status VStack
+
+                    Spacer()
+
+                    // Progress (milestones complete) raced against time (start
+                    // date to due date). Pushed to the trailing edge, so its bars
+                    // end where the calendar button above ends.
+                    RaceWithTimeView(goal: goal)
+                        .frame(width: 270)
+                }//end Goal Status HStack
                 .padding(.bottom, 10)
             }
 
