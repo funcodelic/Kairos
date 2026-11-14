@@ -20,6 +20,7 @@ struct GoalTimelineView: View {
     private let firstHour = 8.0
     private let lastHour = 24.0
     private let diamondSize: CGFloat = 8
+    private let fettinaDashThickness: CGFloat = 2
     // Task circles are a step smaller than the other markers.
     private let circleSize: CGFloat = 6
     private let plotColor = Color.black
@@ -206,6 +207,22 @@ struct GoalTimelineView: View {
             .filter { $0.completionDate != nil }
     }
 
+    // MARK: - Fettina dashes
+
+    // Every slice of work done on any task of this goal, each drawn as a short
+    // blue dash at the moment it started: "I worked here". How long the slice ran
+    // isn't shown. A slice that counted no time isn't work, unless it is the one
+    // still running. Slices outside the plot's weeks are left out, since nothing
+    // clips the plot's sides.
+    private var workedFettinas: [Fettina] {
+        goal.milestones
+            .flatMap(\.steps)
+            .flatMap(\.tasks)
+            .flatMap(\.fettinas)
+            .filter { ($0.secondsWorked > 0 || $0.endTime == nil)
+                && $0.startTime >= startSunday && $0.startTime < endSunday }
+    }
+
     // MARK: - Days
 
     // Number of days the plot spans, startSunday through endSunday. Counted in
@@ -388,6 +405,16 @@ struct GoalTimelineView: View {
                 }
             }
             .stroke(gridlineColor, lineWidth: 1)
+
+            // A blue dash per slice of work, as wide as the other markers and
+            // at the time of day the slice started. Drawn first, under everything:
+            // effort is the ground the progress markers stand on.
+            ForEach(workedFettinas) { fettina in
+                Rectangle()
+                    .fill(.blue)
+                    .frame(width: diamondSize, height: fettinaDashThickness)
+                    .position(point(for: fettina.startTime, in: geo.size))
+            }
 
             // A tomato-red circle per completed task, placed like the diamonds.
             // Drawn first: tasks are the finest grain, so every coarser marker
