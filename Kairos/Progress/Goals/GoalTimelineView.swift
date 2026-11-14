@@ -146,12 +146,16 @@ struct GoalTimelineView: View {
 
     private var diamonds: [Diamond] {
         var diamonds: [Diamond] = []
-        // The green start diamond replaces the white creation one once the goal
-        // is started; the wait before starting drops off the plot with it.
+        // The start diamond, at the left of the chart, tells the goal's state:
+        // white "Begin" while idle (on the creation date), green "Started" once
+        // started (on the start date; the wait before starting drops off the plot),
+        // purple "Completed" once the goal is complete. Its text is always white.
+        let startColor: Color = goal.isComplete ? .purple : goal.startDate != nil ? .green : .white
+        let startLabel = goal.isComplete ? "Completed" : goal.startDate != nil ? "Started" : "Begin"
         if let startDate = goal.startDate {
-            diamonds.append(Diamond(id: "Started", date: startDate, color: .green))
+            diamonds.append(Diamond(id: "Started", date: startDate, color: startColor, label: startLabel))
         } else {
-            diamonds.append(Diamond(id: "Created", date: goal.creationDate, color: .white))
+            diamonds.append(Diamond(id: "Created", date: goal.creationDate, color: startColor, label: startLabel))
         }
         if let dueDate = goal.dueDate {
             // The due diamond names the goal. A due date late in the week puts
