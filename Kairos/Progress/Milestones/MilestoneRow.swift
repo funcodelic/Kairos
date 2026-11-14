@@ -85,18 +85,11 @@ struct MilestoneRow: View {
             .padding(.trailing, 16)
             
             // Milestone Completion button/status text
-            if isCompletable {
-                Button("Complete") {
+            // One view for both states, so completing fades the button in place.
+            if isCompletable || milestone.isComplete {
+                CompleteButton(title: "Complete", color: .blue, isComplete: milestone.isComplete) {
                     milestone.isComplete = true
                     milestone.completionDate = Date.now
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.blue)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(.blue, lineWidth: 1)
                 }
             } else {
                 Text(milestoneStatusString())

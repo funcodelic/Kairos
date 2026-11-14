@@ -73,23 +73,11 @@ struct StepSectionHeaderView: View {
             Spacer()
             
             // Step Completion button/text
+            // One view for both states, so completing fades the button in place.
             if isCompletable || step.isComplete {
-                if step.isComplete {
-                    Text("Complete")
-                        .foregroundStyle(.secondary)
-                } else {
-                    Button("Complete") {
-                        step.isComplete = true
-                        step.completionDate = Date.now
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.orange)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(.orange, lineWidth: 1)
-                    }
+                CompleteButton(title: "Complete", color: .orange, isComplete: step.isComplete) {
+                    step.isComplete = true
+                    step.completionDate = Date.now
                 }
             }
 

@@ -141,6 +141,9 @@ struct MilestoneDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
         .navigationTitle("Steps & Tasks")
+        // This screen is the top of the stack while the milestone is the only thing on the path; the complete
+        // buttons wait for that before prompting.
+        .environment(\.isScreenOnTop, path.count == 1)
     }
 
     // MARK: - Ordering

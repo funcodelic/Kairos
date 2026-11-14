@@ -132,19 +132,14 @@ struct GoalDetailView: View {
                                 .foregroundStyle(.secondary)
                         
                             // Accomplish Goal button
-                            if isCompletable {
-                                Button("Accomplish") {
+                            // Kept once accomplished, invisible, so it fades out
+                            // in place rather than vanishing.
+                            if isCompletable || goal.isComplete {
+                                CompleteButton(title: "Accomplish", color: .purple,
+                                               isComplete: goal.isComplete, fadesAwayWhenComplete: true) {
                                     goal.isComplete = true
                                     goal.completionDate = Date.now
                                     goal.status = .accomplished
-                                }
-                                .buttonStyle(.plain)
-                                .foregroundStyle(.purple)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(.purple, lineWidth: 1)
                                 }
                             }
                         }
@@ -228,6 +223,9 @@ struct GoalDetailView: View {
         }
         .padding()
         .navigationTitle("Goals & Milestones")
+        // This screen is the top of the stack while the path is empty; the complete
+        // buttons wait for that before prompting.
+        .environment(\.isScreenOnTop, path.isEmpty)
         .sheet(isPresented: $showingTimeline) {
             GoalTimelineView(goal: goal)
         }
