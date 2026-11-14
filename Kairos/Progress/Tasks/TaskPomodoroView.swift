@@ -37,6 +37,7 @@ struct TaskPomodoroView: View {
     @State private var selectedDay: Date = Date()
     @State private var showDatePicker = false
     @State private var showPerformanceWin = false // today vs. best day, shown when a pomodoro completes
+    @State private var showTaskCompletionWin = false // today's tasks vs. best day, shown when the task is checked complete
     @State private var pendingLevelUp: LevelUp? // earned by the pomodoro just completed; waits for the win sheet
     @State private var levelUp: LevelUp? // the level-up sheet, shown once the win sheet is dismissed
 
@@ -92,6 +93,10 @@ struct TaskPomodoroView: View {
                         task.isComplete = $0
                         if $0 { task.completionDate = Date.now }
                         try? modelContext.save()
+                        if $0 {
+                            recordDailyTaskMax()
+                            showTaskCompletionWin = true
+                        }
                     }
                 ))
                 .labelsHidden()
@@ -160,6 +165,9 @@ struct TaskPomodoroView: View {
             pendingLevelUp = nil
         }) {
             PerformanceWinView()
+        }
+        .sheet(isPresented: $showTaskCompletionWin) {
+            TaskCompletionWinView()
         }
         .sheet(item: $levelUp) { levelUp in
             LevelUpView(levelUp: levelUp)
@@ -384,6 +392,20 @@ struct TaskPomodoroView: View {
         performance.maxDailyHoursWorked = newMax
         try? modelContext.save()
         return LevelUp.crossed(from: oldMax, to: newMax)
+    }
+
+    // Called when the task is checked complete: raises the stored best day for
+    // results (UserPerformance.maxDailyTasksCompleted) if today now beats it. The
+    // stored value starts at 0, so it is brought up to what the history shows.
+    private func recordDailyTaskMax() {
+        let performance = UserProfile.getInstance(in: modelContext).performance
+        let completed = FetchDescriptor<TaskItem>(predicate: #Predicate { $0.isComplete })
+        let tasks = (try? modelContext.fetch(completed)) ?? []
+        let historyBest = TaskItem.completedByDay(tasks).values.max() ?? 0
+        if historyBest > performance.maxDailyTasksCompleted {
+            performance.maxDailyTasksCompleted = historyBest
+            try? modelContext.save()
+        }
     }
 
     // MARK: - Fettinas
