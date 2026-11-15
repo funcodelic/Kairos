@@ -32,12 +32,15 @@ struct GoalsView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     // Drives the effort sheet, opened by the chart button in the bottom bar.
     @State private var showingEffort = false
-    // When true the detail column shows the coach chat instead of a goal. Opening it
-    // clears the goal selection, so tapping ANY goal (even the one that was selected
-    // before) is a selection change that brings the goal detail back.
+    // Work log mode, toggled by the brain button and left only by tapping it again.
+    // While on, the sidebar lists the daily work logs instead of the goals and the
+    // detail column shows the selected day's conversation. The goal selection is
+    // left alone underneath, so turning it off returns to the same goal.
     @State private var showingChat = false
-    // Same idea for the user profile. The view is built by UserProfileView.make when
-    // the button is tapped, which is what guarantees the single UserProfile.
+    @State private var selectedLog: DailyWorkLog?
+    // Drives the user profile sheet: non-nil while it's up. The view is built by
+    // UserProfileView.make when the button is tapped, which is what guarantees the
+    // single UserProfile.
     @State private var profileView: UserProfileView?
 
     // Goals matching the dropdown's selected status (all goals when "All" is picked).
@@ -52,20 +55,25 @@ struct GoalsView: View {
                 // Today's effort chart sits above the goals list.
                 SmallDailyEffort()
 
-                List(selection: $selectedGoal) {
-                    ForEach(goals) { goal in
-                        GoalRow(goal: goal, isReordering: isReordering)
-                            .tag(goal)
-                            // Only draggable in reorder mode, so a normal tap still
-                            // just selects the goal.
-                            .moveDisabled(!isReordering)
+                if showingChat {
+                    DailyWorkLogListView(selection: $selectedLog)
+                } else {
+                    List(selection: $selectedGoal) {
+                        ForEach(goals) { goal in
+                            GoalRow(goal: goal, isReordering: isReordering)
+                                .tag(goal)
+                                // Only draggable in reorder mode, so a normal tap still
+                                // just selects the goal.
+                                .moveDisabled(!isReordering)
+                        }
+                        .onDelete(perform: deleteGoals)
+                        .onMove(perform: moveGoals)
                     }
-                    .onDelete(perform: deleteGoals)
-                    .onMove(perform: moveGoals)
+                    .listStyle(.inset)
                 }
-                .listStyle(.inset)
 
-                // Bottom bar: Add Goal, and the reorder-mode toggle beside it.
+                // Bottom bar: Add Goal, and the reorder-mode toggle beside it. Both
+                // act on the goals list, so they're disabled in work log mode.
                 HStack {
                     Button(action: addGoal) {
                         Image(systemName: "plus")
@@ -73,6 +81,7 @@ struct GoalsView: View {
                             .foregroundStyle(.purple)
                     }
                     .buttonStyle(.plain)
+                    .disabled(showingChat)
 
                     // Toggle reorder mode. Tinted purple while active so it reads as
                     // "on"; tapping again returns the list to normal (tap-to-select).
@@ -84,6 +93,7 @@ struct GoalsView: View {
                             .foregroundStyle(isReordering ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)
+                    .disabled(showingChat)
 
                     Spacer()
 
@@ -99,13 +109,13 @@ struct GoalsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // Opens the coach chat in the detail column. Purple while it's up;
-                    // tap again to close it.
+                    // Turns work log mode on and off. Purple while it's on. Turning it
+                    // on opens today's log, creating it if this is the day's first visit.
                     Button {
                         showingChat.toggle()
                         if showingChat {
-                            selectedGoal = nil
-                            profileView = nil
+                            isReordering = false
+                            selectedLog = DailyWorkLog.today(in: modelContext)
                         }
                     } label: {
                         Image(systemName: "brain")
@@ -114,16 +124,10 @@ struct GoalsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // Opens the user profile in the detail column. Purple while it's up;
-                    // tap again to dismiss it (back to the "Select a goal" hint).
+                    // Opens the user profile in a sheet, over whatever the detail
+                    // column is showing. Purple while the sheet is up.
                     Button {
-                        if profileView == nil {
-                            profileView = UserProfileView.make(in: modelContext)
-                            selectedGoal = nil
-                            showingChat = false
-                        } else {
-                            profileView = nil
-                        }
+                        profileView = UserProfileView.make(in: modelContext)
                     } label: {
                         Image(systemName: "person.crop.circle")
                             .font(.title3)
@@ -137,9 +141,14 @@ struct GoalsView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             if showingChat {
-                ChatView()
-            } else if let profileView {
-                profileView
+                if let selectedLog {
+                    // Keyed by the log so the draft and reply state start fresh
+                    // for each day.
+                    ChatView(log: selectedLog)
+                        .id(selectedLog.persistentModelID)
+                } else {
+                    Text("Select a day")
+                }
             } else if let selectedGoal {
                 NavigationStack(path: $path) {
                     GoalDetailView(goal: selectedGoal, path: $path)
@@ -169,14 +178,15 @@ struct GoalsView: View {
         // pointing at the previous goal's (now stale) milestones/tasks.
         .onChange(of: selectedGoal) {
             path = NavigationPath()
-            // Picking a goal leaves the chat and shows that goal's detail again.
-            if selectedGoal != nil {
-                showingChat = false
-                profileView = nil
-            }
         }
         .sheet(isPresented: $showingEffort) {
             EffortView()
+        }
+        .sheet(isPresented: Binding(
+            get: { profileView != nil },
+            set: { if !$0 { profileView = nil } }
+        )) {
+            profileView
         }
     }
 

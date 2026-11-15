@@ -23,7 +23,8 @@ struct KairosApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Pomodoro.self, Goal.self, Milestone.self, Step.self, TaskItem.self, Fettina.self,
-            UserProfile.self, UserProfilePhoto.self, UserPerformance.self
+            UserProfile.self, UserProfilePhoto.self, UserPerformance.self,
+            DailyWorkLog.self, Message.self
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

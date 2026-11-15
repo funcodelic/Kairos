@@ -2,16 +2,23 @@
 //  ChatView.swift
 //  Kairos
 //
-//  The life-coach conversation, shown in the detail column when the brain button
-//  in the Goals list's bottom bar is on. History lives only in memory for now.
+//  One day's work log: the conversation with the coach, shown in the detail column
+//  when a day is selected in the work log list. Every message is saved to the log
+//  as it's said, so reopening the day and typing just carries the conversation on.
 //
 
 import SwiftUI
+import SwiftData
 
 struct ChatView: View {
-    @State private var messages: [Message] = []
+    let log: DailyWorkLog
+    @Environment(\.modelContext) private var modelContext
+
     @State private var draft = ""
     @State private var isAwaitingReply = false
+    // The last send's failure, shown inline in red until the next send. Not saved,
+    // and never sent to the API.
+    @State private var failure: String?
     // The chosen model, remembered between launches.
     @AppStorage("chatModel") private var model = ChatService.defaultModel
     @State private var availableModels = ChatService.claudeModels + ChatService.fallbackModels
@@ -22,6 +29,9 @@ struct ChatView: View {
 
     private let service = ChatService()
     private let pendingID = "pending"
+    private let failureID = "failure"
+
+    private var messages: [Message] { log.orderedMessages }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,16 +56,33 @@ struct ChatView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .id(pendingID)
                         }
+                        if let failure {
+                            Text(failure)
+                                .font(.system(size: 26))
+                                .textSelection(.enabled)
+                                .foregroundStyle(.red)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.trailing, 60)
+                                .id(failureID)
+                        }
                     }
                     .padding(16)
                 }
+                // A reopened log starts at its latest message, not its first.
+                .onAppear {
+                    if let last = messages.last {
+                        proxy.scrollTo(last.id, anchor: .bottom)
+                    }
+                }
                 .onChange(of: messages.count) { scrollToBottom(proxy) }
+                .onChange(of: failure) { scrollToBottom(proxy) }
                 .onChange(of: isAwaitingReply) { scrollToBottom(proxy) }
             }
 
             PromptBar(text: $draft, isDisabled: isAwaitingReply, onSend: send)
                 .padding(16)
         }
+        .navigationTitle(log.title)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Picker("Model", selection: $model) {
@@ -93,6 +120,8 @@ struct ChatView: View {
         withAnimation(.easeOut(duration: 0.25)) {
             if isAwaitingReply {
                 proxy.scrollTo(pendingID, anchor: .bottom)
+            } else if failure != nil {
+                proxy.scrollTo(failureID, anchor: .bottom)
             } else if let last = messages.last {
                 proxy.scrollTo(last.id, anchor: .bottom)
             }
@@ -103,21 +132,27 @@ struct ChatView: View {
         let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isAwaitingReply else { return }
 
-        messages.append(Message(text: trimmed, role: .user))
+        // Saved straight away, so each message has a stable id and nothing is lost
+        // if the app closes mid-reply.
+        log.messages.append(Message(text: trimmed, role: .user))
+        try? modelContext.save()
         draft = ""
+        failure = nil
         isAwaitingReply = true
 
-        // Errors are shown inline but kept out of the history sent to the API.
-        let history = messages.filter { !$0.isError }
+        // The whole day so far goes out with every message; that is the coach's
+        // memory. The reply lands in this log even if another day is selected
+        // before it arrives.
+        let log = log
+        let history = log.orderedMessages
         Task {
             do {
                 let reply = try await service.send(history, model: model)
-                messages.append(Message(text: reply, role: .assistant))
+                log.messages.append(Message(text: reply, role: .assistant))
+                try? modelContext.save()
                 if speaksReplies { speaker.speak(reply) }
             } catch {
-                var failure = Message(text: error.localizedDescription, role: .assistant)
-                failure.isError = true
-                messages.append(failure)
+                failure = error.localizedDescription
             }
             isAwaitingReply = false
         }
@@ -125,5 +160,12 @@ struct ChatView: View {
 }
 
 #Preview {
-    ChatView()
+    let container = try! ModelContainer(
+        for: DailyWorkLog.self,
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+    )
+    let log = DailyWorkLog()
+    container.mainContext.insert(log)
+    return ChatView(log: log)
+        .modelContainer(container)
 }

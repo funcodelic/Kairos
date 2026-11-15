@@ -2,9 +2,10 @@
 //  UserProfileView.swift
 //  Kairos
 //
-//  The user's profile, shown in the detail column when the head-and-shoulders button
-//  in the Goals list's bottom bar is on. The name sits at the top with a pencil
-//  button beside it that opens the personal details (name, location) for editing.
+//  The user's profile, shown in a sheet by the head-and-shoulders button in the
+//  Goals list's bottom bar. The name sits at the top with a pencil button beside it
+//  that opens the personal details (name, location) for editing; Done, at the far
+//  end of that row, dismisses the sheet.
 //  Tabs: Performance (shown first), Professional, Health, Money.
 //
 
@@ -14,6 +15,7 @@ import SwiftData
 struct UserProfileView: View {
     @Bindable var userProfile: UserProfile
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab: Tab = .performance
     @State private var isEditing = false
@@ -52,6 +54,10 @@ struct UserProfileView: View {
                         .foregroundStyle(isEditing ? .purple : .secondary)
                 }
                 .buttonStyle(.plain)
+
+                Spacer()
+
+                Button("Done") { dismiss() }
             }
 
             // The personal details, open only while editing.
@@ -78,6 +84,8 @@ struct UserProfileView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
+        // Same size as the effort sheet, so the two open alike.
+        .frame(minWidth: 800, minHeight: 700)
         .onDisappear { try? modelContext.save() }
     }
 

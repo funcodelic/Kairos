@@ -131,8 +131,11 @@ struct ChatService {
         if Self.isClaude(model) { return try await sendToClaude(messages, model: model) }
         guard let apiKey else { throw ChatError.missingKey }
 
-        let input = ([Message(text: Self.coachInstructions, role: .developer)] + messages)
-            .map { RequestBody.Input(role: $0.role.rawValue, content: $0.text) }
+        // `developer` carries instructions that steer the reply without being part
+        // of the visible conversation. It goes out with every request: the API keeps
+        // nothing between calls.
+        let input = [RequestBody.Input(role: "developer", content: Self.coachInstructions)]
+            + messages.map { RequestBody.Input(role: $0.role.rawValue, content: $0.text) }
 
         var request = URLRequest(url: Self.endpoint)
         request.httpMethod = "POST"

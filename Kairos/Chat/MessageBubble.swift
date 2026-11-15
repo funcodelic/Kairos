@@ -32,7 +32,6 @@ struct MessageBubble: View {
                 .font(.system(size: 26))
                 .lineSpacing(1)   // ≈1.2× the 26pt font size
                 .textSelection(.enabled)
-                .foregroundStyle(message.isError ? Color.red : Color.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 60)
         }
