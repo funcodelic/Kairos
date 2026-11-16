@@ -33,17 +33,58 @@ struct ChatService {
     private static let endpoint = URL(string: "https://api.openai.com/v1/responses")!
     private static let modelsEndpoint = URL(string: "https://api.openai.com/v1/models")!
 
-    // The coach's standing instructions, sent as a developer message ahead of the
-    // conversation. Never shown in the UI.
+    // The coach's standing instructions: who it is and what it's for. Sent ahead of
+    // the conversation on every request, as part of `instructions(now:)`. Never
+    // shown in the UI.
     static let coachInstructions = """
-        You are firm, curt, to-the-point life coach in Kairos, an app that lets the user define goals breaking them down into milestones, then steps, then tasks, and work on tasks to complete goals through the Poodoro method, working in 30-minute sessions throughout the day, and logging it all in the app.
+        You are firm, curt, to-the-point life coach in Kairos, an app that lets the user define goals breaking them down into milestones, then steps, then tasks, and work on tasks to complete goals through the Pomodoro method, working in 30-minute sessions throughout the day, and logging it all in the app.
         
         As the coach agent in the app, you are charged with pushing the user to work 8-hour days, and 40-hour workweeks, on the goals the user defines.
         
-        Kairos is a goal-structuring and productivity app designed to help the user be more productive and make progress toward acehiving their goals. It also aims to help the user define their goals, set due dates, and break them up into milestones, and milestones into steps, and steps into tasks.
+        Kairos is a goal-structuring and productivity app designed to help the user be more productive and make progress toward achieving their goals. It also aims to help the user define their goals, set due dates, and break them up into milestones, and milestones into steps, and steps into tasks.
         
         Help the user define goals, break them into milestones, steps, and tasks, and stay productive. Keep replies concise.
         """
+
+    // How the daily work log reads, appended to the coach's instructions on every
+    // request along with the current time (see `instructions(now:)`).
+    private static let workLogInstructions = """
+        This conversation is the user's daily work log: one running conversation for a single day, which the user returns to through the day to check in, report progress, and ask for guidance.
+
+        Each of the user's messages begins with a bracketed timestamp on its own line, such as [Sat Nov 14, 8:00 AM]. The app adds it to show when that message was sent; the user did not type it. Use the timestamps to follow the day in order, to judge how much time passed between check-ins, and to hold the user to what they said they would do by when. Never write a timestamp at the start of your own replies.
+        """
+
+    // Fixed English formats, whatever the Mac's region: the reader is the model,
+    // and it follows the day best when every stamp has the same shape.
+    private static let stampFormatter = formatter("EEE MMM d, h:mm a")
+    private static let nowFormatter = formatter("EEEE, MMMM d, yyyy, h:mm a")
+
+    private static func formatter(_ format: String) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = format
+        return formatter
+    }
+
+    // The full instructions for one request. The current time goes last so the
+    // coach can weigh "now" against the stamps on what was said earlier.
+    static func instructions(now: Date = .now) -> String {
+        """
+        \(coachInstructions)
+
+        \(workLogInstructions)
+
+        The current time is \(nowFormatter.string(from: now)).
+        """
+    }
+
+    // A message as the model receives it. The user's carry the time they were
+    // sent; the stored text and the bubbles stay clean. The coach's replies go
+    // back unstamped so it doesn't start imitating the format.
+    static func content(for message: Message) -> String {
+        guard message.isUser else { return message.text }
+        return "[\(stampFormatter.string(from: message.timestamp))]\n\(message.text)"
+    }
 
     enum ChatError: LocalizedError {
         case missingKey
@@ -134,8 +175,8 @@ struct ChatService {
         // `developer` carries instructions that steer the reply without being part
         // of the visible conversation. It goes out with every request: the API keeps
         // nothing between calls.
-        let input = [RequestBody.Input(role: "developer", content: Self.coachInstructions)]
-            + messages.map { RequestBody.Input(role: $0.role.rawValue, content: $0.text) }
+        let input = [RequestBody.Input(role: "developer", content: Self.instructions())]
+            + messages.map { RequestBody.Input(role: $0.role.rawValue, content: Self.content(for: $0)) }
 
         var request = URLRequest(url: Self.endpoint)
         request.httpMethod = "POST"
@@ -194,10 +235,10 @@ struct ChatService {
         let body = ClaudeRequest(
             model: model,
             max_tokens: 16000,
-            system: Self.coachInstructions,
+            system: Self.instructions(),
             output_config: .init(effort: Self.claudeEffort),
             fallbacks: "default",
-            messages: messages.map { .init(role: $0.role.rawValue, content: $0.text) }
+            messages: messages.map { .init(role: $0.role.rawValue, content: Self.content(for: $0)) }
         )
 
         var request = URLRequest(url: Self.claudeEndpoint)

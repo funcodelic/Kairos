@@ -42,6 +42,31 @@ struct GoalsView: View {
     // UserProfileView.make when the button is tapped, which is what guarantees the
     // single UserProfile.
     @State private var profileView: UserProfileView?
+    // What Edit > Delete (or the Delete key on the goals list) asked to delete, held
+    // until the alert is answered.
+    @State private var pendingDelete: PendingDelete?
+
+    private enum PendingDelete {
+        case goal(Goal)
+        case log(DailyWorkLog)
+
+        var question: String {
+            switch self {
+            case .goal(let goal):
+                "Delete the goal '\(goal.title.isEmpty ? "Untitled" : goal.title)'?"
+            case .log(let log):
+                "Delete the work log for \(log.title)?"
+            }
+        }
+    }
+
+    // The selected goal or day, whichever the sidebar is showing.
+    private var deletionTarget: PendingDelete? {
+        if showingChat {
+            return selectedLog.map { .log($0) }
+        }
+        return selectedGoal.map { .goal($0) }
+    }
 
     // Goals matching the dropdown's selected status (all goals when "All" is picked).
     private var filteredGoals: [Goal] {
@@ -66,10 +91,14 @@ struct GoalsView: View {
                                 // just selects the goal.
                                 .moveDisabled(!isReordering)
                         }
-                        .onDelete(perform: deleteGoals)
                         .onMove(perform: moveGoals)
                     }
                     .listStyle(.inset)
+                    // The Delete key on the selected goal asks the same question as
+                    // Edit > Delete.
+                    .onDeleteCommand {
+                        if let selectedGoal { pendingDelete = .goal(selectedGoal) }
+                    }
                 }
 
                 // Bottom bar: Add Goal, and the reorder-mode toggle beside it. Both
@@ -179,6 +208,21 @@ struct GoalsView: View {
         .onChange(of: selectedGoal) {
             path = NavigationPath()
         }
+        // Edit > Delete, enabled while a goal (or, in work log mode, a day) is selected.
+        .focusedSceneValue(\.deleteSelection, deletionTarget.map { target in
+            DeleteSelectionAction { pendingDelete = target }
+        })
+        .alert(
+            pendingDelete?.question ?? "",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            ),
+            presenting: pendingDelete
+        ) { target in
+            Button("Cancel", role: .cancel) { }
+            Button("Confirm", role: .destructive) { confirmDelete(target) }
+        }
         .sheet(isPresented: $showingEffort) {
             EffortView()
         }
@@ -211,30 +255,42 @@ struct GoalsView: View {
         }
     }
 
-    private func deleteGoals(offsets: IndexSet) {
+    private func confirmDelete(_ target: PendingDelete) {
+        switch target {
+        case .goal(let goal): delete(goal)
+        case .log(let log): delete(log)
+        }
+    }
+
+    private func delete(_ goal: Goal) {
         withAnimation {
-            // Offsets index into the same list the ForEach renders (all goals).
-            let goalsToDelete = offsets.map { goals[$0] }
-            for goal in goalsToDelete {
-                // Avoid leaving the detail pane pointing at a deleted object.
-                if selectedGoal === goal {
-                    selectedGoal = nil
-                }
-                modelContext.delete(goal)
+            // Avoid leaving the detail pane pointing at a deleted object.
+            if selectedGoal === goal {
+                selectedGoal = nil
             }
-            // Close the priority gaps the deletions leave behind: renumber the
+            modelContext.delete(goal)
+            // Close the priority gaps the deletion leaves behind: renumber the
             // survivors 1, 2, 3… in their existing priority order so the sequence
             // stays contiguous. (Deleting the goal at priority 3 of five turns the
             // goals at 4 and 5 into 3 and 4.) `goals` still contains the deleted
-            // objects here — the @Query won't refresh until the next view update —
-            // so filter them out by identity.
+            // object here — the @Query won't refresh until the next view update —
+            // so filter it out by identity.
             let survivors = goals
-                .filter { goal in !goalsToDelete.contains { $0 === goal } }
+                .filter { $0 !== goal }
                 .sorted { $0.priority < $1.priority }
             for (offset, goal) in survivors.enumerated() {
                 goal.priority = offset + 1
             }
         }
+    }
+
+    private func delete(_ log: DailyWorkLog) {
+        // Avoid leaving the detail pane pointing at a deleted object.
+        if selectedLog === log {
+            selectedLog = nil
+        }
+        modelContext.delete(log)
+        try? modelContext.save()
     }
 
     // Dragged a goal to a new slot in the priority-sorted list. Move it within the
@@ -255,4 +311,21 @@ struct GoalsView: View {
 #Preview {
     GoalsView()
         .modelContainer(for: Goal.self, inMemory: true)
+}
+
+// A closure the app-level Edit > Delete command invokes to ask for deletion of the
+// selected goal or work log. Nil (so the menu item is disabled) when nothing is selected.
+struct DeleteSelectionAction {
+    let perform: () -> Void
+}
+
+extension FocusedValues {
+    var deleteSelection: DeleteSelectionAction? {
+        get { self[DeleteSelectionKey.self] }
+        set { self[DeleteSelectionKey.self] = newValue }
+    }
+
+    private struct DeleteSelectionKey: FocusedValueKey {
+        typealias Value = DeleteSelectionAction
+    }
 }

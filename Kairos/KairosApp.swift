@@ -41,6 +41,9 @@ struct KairosApp: App {
         }
         .modelContainer(sharedModelContainer)
         .commands {
+            CommandGroup(after: .pasteboard) {
+                DeleteSelectionButton()
+            }
             CommandMenu("Milestone") {
                 AddMilestoneButton()
             }
@@ -60,5 +63,18 @@ private struct AddMilestoneButton: View {
         }
         .keyboardShortcut("m", modifiers: [.command, .option])
         .disabled(addMilestone == nil)
+    }
+}
+
+// Edit > Delete: asks to delete the selected goal, or the selected day in work log
+// mode. GoalsView publishes the action, so it's disabled when nothing is selected.
+private struct DeleteSelectionButton: View {
+    @FocusedValue(\.deleteSelection) private var deleteSelection
+
+    var body: some View {
+        Button("Delete") {
+            deleteSelection?.perform()
+        }
+        .disabled(deleteSelection == nil)
     }
 }

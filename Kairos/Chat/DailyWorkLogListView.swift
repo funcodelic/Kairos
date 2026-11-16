@@ -4,7 +4,7 @@
 //
 //  The list of daily work logs, newest first. Takes the Goals list's place in the
 //  sidebar while the brain button is on; selecting a day opens its conversation in
-//  the detail column.
+//  the detail column. Deleting a day is Edit > Delete, handled in GoalsView.
 //
 
 import SwiftUI
@@ -13,47 +13,19 @@ import SwiftData
 struct DailyWorkLogListView: View {
     @Query(sort: \DailyWorkLog.date, order: .reverse) private var logs: [DailyWorkLog]
     @Binding var selection: DailyWorkLog?
-    @Environment(\.modelContext) private var modelContext
-    // The log a swipe asked to delete, held until the alert is answered.
-    @State private var logToDelete: DailyWorkLog?
 
     var body: some View {
-        List(selection: $selection) {
+        // No `selection:` on the List: its highlight follows focus and turns gray when
+        // the conversation takes focus. The row draws the selection itself instead.
+        List {
             ForEach(logs) { log in
-                Text(log.title)
-                    .tag(log)
-                    // Swipe the row left for Delete. It only asks: the alert below
-                    // is the second step that actually deletes.
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button("Delete", systemImage: "trash", role: .destructive) {
-                            logToDelete = log
-                        }
-                    }
+                DailyWorkLogRow(log: log, isSelected: selection === log)
+                    .onTapGesture { selection = log }
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 2, leading: 6, bottom: 2, trailing: 6))
             }
         }
-        .listStyle(.inset)
-        .alert(
-            "Delete this conversation?",
-            isPresented: Binding(
-                get: { logToDelete != nil },
-                set: { if !$0 { logToDelete = nil } }
-            ),
-            presenting: logToDelete
-        ) { log in
-            Button("Delete", role: .destructive) { delete(log) }
-            Button("Cancel", role: .cancel) { }
-        } message: { log in
-            Text("\(log.title) and all of its messages will be removed.")
-        }
-    }
-
-    private func delete(_ log: DailyWorkLog) {
-        // Avoid leaving the detail pane pointing at a deleted object.
-        if selection === log {
-            selection = nil
-        }
-        modelContext.delete(log)
-        try? modelContext.save()
+        .listStyle(.plain)
     }
 }
 
