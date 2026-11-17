@@ -219,6 +219,14 @@ struct GoalsView: View {
                         }
                 }
                 .environment(toDoMode)
+            } else if goals.isEmpty {
+                // No goals yet: point at the + rather than ask for a selection.
+                VStack(spacing: 8) {
+                    Text("Get started on your first goal")
+                        .font(.title2)
+                    Text("Tap + below.")
+                        .foregroundStyle(.secondary)
+                }
             } else {
                 Text("Select a goal")
             }
