@@ -10,6 +10,11 @@ import SwiftData
 
 @Model
 final class TaskItem {
+    // A stable identity, made once and never changed by editing or completing the
+    // task. It lets the coach follow the same task from one shared To Do list to
+    // the next. Not `.unique`: tasks saved before this existed all migrate with the
+    // same default, so `ensureUniqueIDs` gives each its own on launch.
+    var id: UUID = UUID()
     var detail: String
     var sortOrder: Int   // hidden — persists the user's manual ordering within a Step
     var creationDate: Date
@@ -44,5 +49,21 @@ final class TaskItem {
         self.creationDate = creationDate
         self.completionDate = completionDate
         self.isComplete = isComplete
+    }
+}
+
+extension TaskItem {
+    // Tasks that predate `id` all came through migration holding one shared value.
+    // The first keeps it; every other task holding it gets a fresh UUID.
+    static func ensureUniqueIDs(in context: ModelContext) {
+        guard let tasks = try? context.fetch(FetchDescriptor<TaskItem>(sortBy: [SortDescriptor(\.creationDate)])) else { return }
+        var seen = Set<UUID>()
+        var changed = false
+        for task in tasks where !seen.insert(task.id).inserted {
+            task.id = UUID()
+            seen.insert(task.id)
+            changed = true
+        }
+        if changed { try? context.save() }
     }
 }

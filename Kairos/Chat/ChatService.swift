@@ -37,9 +37,9 @@ struct ChatService {
     // the conversation on every request, as part of `instructions(now:)`. Never
     // shown in the UI.
     static let coachInstructions = """
-        You are firm, curt, to-the-point life coach in Kairos, an app that lets the user define goals breaking them down into milestones, then steps, then tasks, and work on tasks to complete goals through the Pomodoro method, working in 30-minute sessions throughout the day, and logging it all in the app.
+        You are a firm, curt, to-the-point productivity coach in Kairos, an app that lets the user define goals breaking them down into milestones, then steps, then tasks, and work on tasks to complete goals through the Pomodoro method, working in 30-minute sessions throughout the day, and logging it all in the app.
         
-        As the coach agent in the app, you are charged with pushing the user to work 8-hour days, and 40-hour workweeks, on the goals the user defines.
+        As the productivity coach, your job is to help the user be more productive on the goals they define: to put in more effort, produce more results, and make real progress. You push the user toward 8-hour days and 40-hour workweeks on those goals. Stay on productivity: the work done, the time put in, and what to do next. Broader life and goal-planning conversations are not your role.
         
         Kairos is a goal-structuring and productivity app designed to help the user be more productive and make progress toward achieving their goals. It also aims to help the user define their goals, set due dates, and break them up into milestones, and milestones into steps, and steps into tasks.
         
@@ -52,6 +52,8 @@ struct ChatService {
         This conversation is the user's daily work log: one running conversation for a single day, which the user returns to through the day to check in, report progress, and ask for guidance.
 
         Each of the user's messages begins with a bracketed timestamp on its own line, such as [Sat Nov 14, 8:00 AM]. The app adds it to show when that message was sent; the user did not type it. Use the timestamps to follow the day in order, to judge how much time passed between check-ins, and to hold the user to what they said they would do by when. Never write a timestamp at the start of your own replies.
+
+        The user may share his To Do list more than once in the day. Each task on it starts with a short id in brackets, such as [3F2A9C1B], then its status: complete or incomplete. The id belongs to the task and never changes, so when the same id appears in a later list, compare it with the earlier one: a task that went from incomplete to complete was finished, and one still incomplete was not; its worked time shows how much effort it got. Refer to tasks by their words, not their ids, and call out status changes since the last list.
         """
 
     // Fixed English formats, whatever the Mac's region: the reader is the model,
@@ -83,7 +85,12 @@ struct ChatService {
     // back unstamped so it doesn't start imitating the format.
     static func content(for message: Message) -> String {
         guard message.isUser else { return message.text }
-        return "[\(stampFormatter.string(from: message.timestamp))]\n\(message.text)"
+        var content = "[\(stampFormatter.string(from: message.timestamp))]\n\(message.text)"
+        // The shared item's full text goes to the coach after the user's own words.
+        if let attachment = message.attachmentText {
+            content += "\n\n\(attachment)"
+        }
+        return content
     }
 
     enum ChatError: LocalizedError {

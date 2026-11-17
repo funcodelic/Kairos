@@ -31,7 +31,7 @@ struct GoalsView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     // Drives the effort sheet, opened by the chart button in the bottom bar.
     @State private var showingEffort = false
-    // Work log mode, toggled by the brain button and left only by tapping it again.
+    // Work log mode, toggled by the message button and left only by tapping it again.
     // While on, the sidebar lists the daily work logs instead of the goals and the
     // detail column shows the selected day's conversation. The goal selection is
     // left alone underneath, so turning it off returns to the same goal.
@@ -85,8 +85,8 @@ struct GoalsView: View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             VStack(spacing: 0) {
                 // Today's effort chart sits above the goals list. Hidden in To Do
-                // mode, so the to-do list starts at the top.
-                if !showingToDo {
+                // and work log modes, so those lists start at the top.
+                if !showingToDo && !showingChat {
                     SmallDailyEffort()
                 }
 
@@ -119,6 +119,7 @@ struct GoalsView: View {
                     Button(action: addGoal) {
                         Image(systemName: "plus")
                             .font(.title3)
+                            .contentShape(Rectangle())
                             .foregroundStyle(.purple)
                     }
                     .buttonStyle(.plain)
@@ -131,6 +132,7 @@ struct GoalsView: View {
                     } label: {
                         Image(systemName: "line.3.horizontal")
                             .font(.title3)
+                            .contentShape(Rectangle())
                             .foregroundStyle(isReordering ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)
@@ -146,6 +148,7 @@ struct GoalsView: View {
                     } label: {
                         Image(systemName: "list.clipboard")
                             .font(.title3)
+                            .contentShape(Rectangle())
                             .foregroundStyle(showingToDo ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)
@@ -159,6 +162,7 @@ struct GoalsView: View {
                     } label: {
                         Image(systemName: "chart.bar")
                             .font(.title3)
+                            .contentShape(Rectangle())
                             .foregroundStyle(showingEffort ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)
@@ -173,8 +177,9 @@ struct GoalsView: View {
                             selectedLog = DailyWorkLog.today(in: modelContext)
                         }
                     } label: {
-                        Image(systemName: "brain")
+                        Image(systemName: "message")
                             .font(.title3)
+                            .contentShape(Rectangle())
                             .foregroundStyle(showingChat ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)
@@ -186,6 +191,7 @@ struct GoalsView: View {
                     } label: {
                         Image(systemName: "person.crop.circle")
                             .font(.title3)
+                            .contentShape(Rectangle())
                             .foregroundStyle(profileView != nil ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)

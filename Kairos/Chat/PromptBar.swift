@@ -20,7 +20,7 @@ struct PromptBar: View {
         HStack(alignment: .bottom, spacing: 8) {
             // Return sends; Shift-Return would need an AppKit workaround, so
             // newlines are left out for now.
-            TextField("Talk to your coach…", text: $text, axis: .vertical)
+            TextField("Tell me what you're working toward…", text: $text, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: 26))
                 .lineSpacing(1)

@@ -3,7 +3,7 @@
 //  Kairos
 //
 //  The list of daily work logs, newest first. Takes the Goals list's place in the
-//  sidebar while the brain button is on; selecting a day opens its conversation in
+//  sidebar while the message button is on; selecting a day opens its conversation in
 //  the detail column. Deleting a day is Edit > Delete, handled in GoalsView.
 //
 

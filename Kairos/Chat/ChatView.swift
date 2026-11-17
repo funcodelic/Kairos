@@ -14,6 +14,10 @@ struct ChatView: View {
     let log: DailyWorkLog
     @Environment(\.modelContext) private var modelContext
 
+    // The day's To Do list, offered to the coach from the empty conversation.
+    @Query private var toDoLists: [ToDoList]
+    private var hasToDoItems: Bool { toDoLists.first?.isEmptyToShare == false }
+
     @State private var draft = ""
     @State private var isAwaitingReply = false
     // The last send's failure, shown inline in red until the next send. Not saved,
@@ -39,11 +43,13 @@ struct ChatView: View {
                 ScrollView {
                     LazyVStack(spacing: 12) {
                         if messages.isEmpty {
-                            ContentUnavailableView(
-                                "Coach",
-                                systemImage: "brain",
-                                description: Text("Tell me what you're working toward.")
-                            )
+                            ContentUnavailableView {
+                                Label("Productivity Coach", systemImage: "message")
+                            } actions: {
+                                // Starts the day by handing the coach the To Do list.
+                                Button("Share today's To Do list", action: shareToDoList)
+                                    .disabled(isAwaitingReply || !hasToDoItems)
+                            }
                             .padding(.top, 80)
                         }
                         ForEach(messages) { message in
@@ -79,8 +85,25 @@ struct ChatView: View {
                 .onChange(of: isAwaitingReply) { scrollToBottom(proxy) }
             }
 
-            PromptBar(text: $draft, isDisabled: isAwaitingReply, onSend: send)
-                .padding(16)
+            HStack(alignment: .bottom, spacing: 12) {
+                // Share the To Do list again, as it stands now, so the coach can
+                // compare it with the earlier ones by task id. (An empty day has
+                // the same button in its middle.)
+                if !messages.isEmpty {
+                    Button(action: shareToDoList) {
+                        Image(systemName: "list.clipboard")
+                            .font(.system(size: 22))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color(red: 0.35, green: 0.62, blue: 1.0))
+                    .disabled(isAwaitingReply || !hasToDoItems)
+                    .help("Share today's To Do list with the coach")
+                }
+                PromptBar(text: $draft, isDisabled: isAwaitingReply, onSend: send)
+            }
+            .padding(16)
         }
         .navigationTitle(log.title)
         .toolbar {
@@ -130,13 +153,29 @@ struct ChatView: View {
 
     private func send() {
         let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isAwaitingReply else { return }
+        guard !trimmed.isEmpty else { return }
+        draft = ""
+        submit(trimmed)
+    }
+
+    // Sends the To Do list as a link in the message. Its text is frozen here, as
+    // the list stands now.
+    private func shareToDoList() {
+        let list = ToDoList.getInstance(in: modelContext)
+        guard !list.isEmptyToShare else { return }
+        submit("Here is my to do list for today.",
+               attachmentTitle: "to do list", attachmentText: list.prettyPrint())
+    }
+
+    private func submit(_ trimmed: String, attachmentTitle: String? = nil, attachmentText: String? = nil) {
+        guard !isAwaitingReply else { return }
 
         // Saved straight away, so each message has a stable id and nothing is lost
         // if the app closes mid-reply.
-        log.messages.append(Message(text: trimmed, role: .user))
+        log.messages.append(Message(text: trimmed, role: .user,
+                                    attachmentTitle: attachmentTitle,
+                                    attachmentText: attachmentText))
         try? modelContext.save()
-        draft = ""
         failure = nil
         isAwaitingReply = true
 

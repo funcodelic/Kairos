@@ -25,11 +25,20 @@ final class Message {
     var timestamp: Date = Date.now
     var log: DailyWorkLog?
 
+    // A shared item (so far, the To Do list) attached to the message. Two faces:
+    // the title is what the bubble shows as a chip; the text is what the coach
+    // receives, frozen when the message was sent. Both nil when nothing is shared.
+    var attachmentTitle: String?
+    var attachmentText: String?
+
     var role: Role { Role(rawValue: roleRaw) ?? .user }
     var isUser: Bool { role == .user }
 
-    init(text: String, role: Role, timestamp: Date = .now) {
+    init(text: String, role: Role, timestamp: Date = .now,
+         attachmentTitle: String? = nil, attachmentText: String? = nil) {
         self.text = text
+        self.attachmentTitle = attachmentTitle
+        self.attachmentText = attachmentText
         self.roleRaw = role.rawValue
         self.timestamp = timestamp
     }
