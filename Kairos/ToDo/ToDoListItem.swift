@@ -37,6 +37,17 @@ final class ToDoListItem {
 
     var taskDetail: String { taskItem?.detail ?? "" }
 
-    // Summed from the task's fettinas, rounded down.
-    var minutesWorked: Int { (taskItem?.secondsWorked ?? 0) / 60 }
+    // Today's time worked on the task: only the fettinas started today count, so
+    // work from earlier days stays out of the day's list. Sections and the list
+    // add these up.
+    var secondsWorked: Int {
+        guard let taskItem else { return 0 }
+        let calendar = Calendar.current
+        return taskItem.fettinas
+            .filter { calendar.isDateInToday($0.startTime) }
+            .reduce(0) { $0 + $1.secondsWorked }
+    }
+
+    // Today's time worked, rounded down.
+    var minutesWorked: Int { secondsWorked / 60 }
 }

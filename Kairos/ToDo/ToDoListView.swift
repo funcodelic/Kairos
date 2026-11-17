@@ -101,6 +101,18 @@ struct ToDoListView: View {
             .background(Color(nsColor: .windowBackgroundColor))
 
             List {
+                // The day's total, above the first section. Absent until some
+                // item on the list has been worked on.
+                if toDoList.secondsWorked > 0 {
+                    Text("total: \(WorkedTime.full(toDoList.secondsWorked))")
+                        .font(.callout)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.trailing, ToDoListLayout.trailingInset)
+                        .listRowSeparator(.hidden)
+                }
+
                 ForEach(Array(toDoList.orderedGoals.enumerated()), id: \.element.persistentModelID) { index, section in
                     Section {
                         ForEach(section.orderedItems) { item in

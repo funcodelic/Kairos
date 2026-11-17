@@ -52,6 +52,11 @@ final class ToDoList {
             .sorted { ($0.goal?.priority ?? 0) < ($1.goal?.priority ?? 0) }
     }
 
+    // Time worked across the sections on show: the day's total.
+    var secondsWorked: Int {
+        orderedGoals.reduce(0) { $0 + $1.secondsWorked }
+    }
+
     func contains(_ task: TaskItem) -> Bool {
         !task.toDoListItems.isEmpty
     }
@@ -70,13 +75,16 @@ final class ToDoList {
         }
         let item = ToDoListItem(taskItemOrder: section.items.count)
         context.insert(item)
-        item.taskItem = task
+        // Linked from the task's side, so views watching the task (its row's Add
+        // button) are told. Setting item.taskItem alone doesn't notify them.
+        task.toDoListItems.append(item)
         item.section = section
         try? context.save()
     }
 
     func remove(_ item: ToDoListItem, in context: ModelContext) {
         let section = item.section
+        unlink(item)
         context.delete(item)
         if let section, section.items.allSatisfy({ $0 === item }) {
             context.delete(section)
@@ -84,9 +92,16 @@ final class ToDoList {
         try? context.save()
     }
 
+    // Takes the item off its task from the task's side, so the task's row is told
+    // and offers Add again.
+    private func unlink(_ item: ToDoListItem) {
+        item.taskItem?.toDoListItems.removeAll { $0 === item }
+    }
+
     // Starts the day over: every item and section goes. The TaskItems are untouched.
     func reset(in context: ModelContext) {
         for section in goals {
+            section.items.forEach(unlink)
             context.delete(section)
         }
         try? context.save()

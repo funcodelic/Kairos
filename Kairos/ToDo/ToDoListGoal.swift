@@ -32,6 +32,11 @@ final class ToDoListGoal {
         items.sorted { $0.taskItemOrder < $1.taskItemOrder }
     }
 
+    // Time worked across its items.
+    var secondsWorked: Int {
+        items.reduce(0) { $0 + $1.secondsWorked }
+    }
+
     // Are all its items complete?
     var isComplete: Bool {
         !items.isEmpty && items.allSatisfy(\.isDone)

@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-// [ hidden-until-complete green checkmark ] [ task detail ]
+// [ hidden-until-complete green checkmark ] [ task detail ] [ time worked ]
 // The checkmark always takes its space, so the text doesn't shift when it appears.
 // Once complete the text goes secondary.
 // In delete mode a tomato trashcan sits at the right of the row.
@@ -27,6 +27,16 @@ struct ToDoListItemRow: View {
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
+            // Today's time worked on the task (1h 33m 23s, hours and minutes only
+            // when reached). Absent until the task has been worked on today.
+            if item.secondsWorked > 0 {
+                Text(WorkedTime.full(item.secondsWorked))
+                    .font(.callout)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+
             if isDeleting {
                 Button(action: onDelete) {
                     Image(systemName: "trash")
@@ -38,6 +48,7 @@ struct ToDoListItemRow: View {
             }
         }
         .padding(.vertical, 2)
+        .padding(.trailing, ToDoListLayout.trailingInset)
         .contentShape(Rectangle())
     }
 
