@@ -39,6 +39,11 @@ final class Goal {
     @Relationship(deleteRule: .cascade, inverse: \Milestone.goal)
     var milestones: [Milestone] = []
 
+    // This goal's section on the day's to-do list, if it has one. Deleting the goal
+    // takes the section with it.
+    @Relationship(deleteRule: .cascade, inverse: \ToDoListGoal.goal)
+    var toDoListGoals: [ToDoListGoal] = []
+
     init(
         title: String,
         detail: String = "Goal detail",

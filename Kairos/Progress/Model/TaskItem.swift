@@ -22,6 +22,11 @@ final class TaskItem {
     @Relationship(deleteRule: .cascade, inverse: \Fettina.task)
     var fettinas: [Fettina] = []
 
+    // Where this task sits on the day's to-do list, if it does. Deleting the task
+    // (or anything above it) takes its list row with it.
+    @Relationship(deleteRule: .cascade, inverse: \ToDoListItem.taskItem)
+    var toDoListItems: [ToDoListItem] = []
+
     // Total focused time on this task: not stored, summed from its fettinas.
     var secondsWorked: Int {
         fettinas.reduce(0) { $0 + $1.secondsWorked }

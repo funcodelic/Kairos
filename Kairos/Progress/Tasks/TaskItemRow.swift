@@ -9,6 +9,8 @@ import SwiftUI
 import SwiftData
 
 struct TaskItemRow: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(ToDoMode.self) private var toDoMode: ToDoMode?
     @Bindable var task: TaskItem
     let isEditing: Bool          // Global Edit mode: show reorder + delete chrome
     let isDetailEditing: Bool    // Show the detail TextField (global Edit or a fresh inline add)
@@ -39,7 +41,25 @@ struct TaskItemRow: View {
             }
             
             Spacer()
-            
+
+            // Puts an unfinished task on today's To-Do list. Only in To Do mode (the
+            // clipboard button), hidden while editing, and replaced by a checklist
+            // mark once the task is on the list.
+            if toDoMode?.isOn != true {
+                EmptyView()
+            } else if !task.isComplete && !isEditing && !task.toDoListItems.isEmpty {
+                Image(systemName: "checklist")
+                    .foregroundStyle(.secondary)
+                    .help("On today's To-Do list.")
+            } else if !task.isComplete && !isEditing {
+                Button("Add") {
+                    ToDoList.getInstance(in: modelContext).add(task, in: modelContext)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .help("Add this task to today's To-Do list.")
+            }
+
             if task.isComplete {
                 Text("Complete")
                     .foregroundStyle(.secondary)

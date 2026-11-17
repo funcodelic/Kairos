@@ -37,7 +37,7 @@ struct TaskPomodoroView: View {
     @State private var selectedDay: Date = Date()
     @State private var showDatePicker = false
     @State private var showPerformanceWin = false // today vs. best day, shown when a pomodoro completes
-    @State private var showTaskCompletionWin = false // today's tasks vs. best day, shown when the task is checked complete
+    @State private var showTaskCompletionWin = false // today's tasks vs. best day, shown when completing the task ties or first beats the best day
     @State private var pendingLevelUp: LevelUp? // earned by the pomodoro just completed; waits for the win sheet
     @State private var levelUp: LevelUp? // the level-up sheet, shown once the win sheet is dismissed
 
@@ -95,7 +95,7 @@ struct TaskPomodoroView: View {
                         try? modelContext.save()
                         if $0 {
                             recordDailyTaskMax()
-                            showTaskCompletionWin = true
+                            showTaskCompletionWin = justTiedOrBeatBestDay()
                         }
                     }
                 ))
@@ -406,6 +406,20 @@ struct TaskPomodoroView: View {
             performance.maxDailyTasksCompleted = historyBest
             try? modelContext.save()
         }
+    }
+
+    // Whether the task just completed is the one that matched the best day before
+    // today, or the one that first beat it. Only those two completions raise the win
+    // sheet: not the ones before the tie, and not the ones after the record falls.
+    // With no completed task before today there is no best to match.
+    private func justTiedOrBeatBestDay() -> Bool {
+        let completed = FetchDescriptor<TaskItem>(predicate: #Predicate { $0.isComplete })
+        let tasks = (try? modelContext.fetch(completed)) ?? []
+        let byDay = TaskItem.completedByDay(tasks)
+        let today = Calendar.current.startOfDay(for: .now)
+        guard let pastBest = byDay.filter({ $0.key < today }).values.max() else { return false }
+        let todayCount = byDay[today] ?? 0
+        return todayCount == pastBest || todayCount == pastBest + 1
     }
 
     // MARK: - Fettinas

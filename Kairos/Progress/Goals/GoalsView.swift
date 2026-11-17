@@ -25,9 +25,8 @@ struct GoalsView: View {
     // Reorder mode: the 3-line toggle below the list turns this on, which shows a
     // drag handle on each goal and lets the user drag to change priority.
     @State private var isReordering = false
-    // The drill-down stack for the detail column, owned here so the split view knows
-    // how deep we are: at the root (GoalDetailView) the Goals list shows; once the
-    // user pushes into a Milestone or Task, it collapses to give the work full width.
+    // The drill-down stack for the detail column. The sidebar never hides on its
+    // own as this deepens: only the sidebar toggle shows and hides it.
     @State private var path = NavigationPath()
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     // Drives the effort sheet, opened by the chart button in the bottom bar.
@@ -38,6 +37,14 @@ struct GoalsView: View {
     // left alone underneath, so turning it off returns to the same goal.
     @State private var showingChat = false
     @State private var selectedLog: DailyWorkLog?
+    // To Do mode, toggled by the clipboard button. While on, the sidebar shows the
+    // day's to-do list instead of the goals, and the detail column keeps showing the
+    // selected goal's drill-down so its tasks can be added to the list.
+    @State private var toDoMode = ToDoMode()
+    private var showingToDo: Bool {
+        get { toDoMode.isOn }
+        nonmutating set { toDoMode.isOn = newValue }
+    }
     // Drives the user profile sheet: non-nil while it's up. The view is built by
     // UserProfileView.make when the button is tapped, which is what guarantees the
     // single UserProfile.
@@ -82,6 +89,8 @@ struct GoalsView: View {
 
                 if showingChat {
                     DailyWorkLogListView(selection: $selectedLog)
+                } else if showingToDo {
+                    ToDoListView(selectedGoal: selectedGoal)
                 } else {
                     List(selection: $selectedGoal) {
                         ForEach(goals) { goal in
@@ -110,7 +119,7 @@ struct GoalsView: View {
                             .foregroundStyle(.purple)
                     }
                     .buttonStyle(.plain)
-                    .disabled(showingChat)
+                    .disabled(showingChat || showingToDo)
 
                     // Toggle reorder mode. Tinted purple while active so it reads as
                     // "on"; tapping again returns the list to normal (tap-to-select).
@@ -122,9 +131,22 @@ struct GoalsView: View {
                             .foregroundStyle(isReordering ? .purple : .secondary)
                     }
                     .buttonStyle(.plain)
-                    .disabled(showingChat)
+                    .disabled(showingChat || showingToDo)
 
                     Spacer()
+
+                    // Turns To Do mode on and off. Purple while it's on; off whenever
+                    // work log mode is on.
+                    Button {
+                        showingToDo.toggle()
+                        if showingToDo { isReordering = false }
+                    } label: {
+                        Image(systemName: "list.clipboard")
+                            .font(.title3)
+                            .foregroundStyle(showingToDo ? .purple : .secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(showingChat)
 
                     // Opens the effort charts in a sheet. Tinted purple while the
                     // sheet is up, gray otherwise — same on/off treatment as the reorder
@@ -144,6 +166,7 @@ struct GoalsView: View {
                         showingChat.toggle()
                         if showingChat {
                             isReordering = false
+                            showingToDo = false
                             selectedLog = DailyWorkLog.today(in: modelContext)
                         }
                     } label: {
@@ -183,24 +206,15 @@ struct GoalsView: View {
                     GoalDetailView(goal: selectedGoal, path: $path)
                         .navigationDestination(for: Milestone.self) { milestone in
                             MilestoneDetailView(milestone: milestone, path: $path)
+                                .environment(toDoMode)
                         }
                         .navigationDestination(for: TaskItem.self) { task in
                             TaskPomodoroView(task: task)
                         }
                 }
+                .environment(toDoMode)
             } else {
                 Text("Select a goal")
-            }
-        }
-        // Pushing into a Milestone or Task hides the Goals list to give the work full
-        // width. Backing out does NOT bring the list back on its own — it stays hidden
-        // until the user reopens it with the sidebar toggle. Animate only this column
-        // change so the list slides away gradually — the detail push (path.append in the
-        // child views) stays outside the animation and is instant.
-        .onChange(of: path) {
-            guard !path.isEmpty else { return }
-            withAnimation(.easeInOut(duration: 0.3)) {
-                columnVisibility = .detailOnly
             }
         }
         // Switching goals pops back to that goal's root instead of leaving the stack
