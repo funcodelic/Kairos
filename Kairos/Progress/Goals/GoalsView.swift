@@ -84,8 +84,11 @@ struct GoalsView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             VStack(spacing: 0) {
-                // Today's effort chart sits above the goals list.
-                SmallDailyEffort()
+                // Today's effort chart sits above the goals list. Hidden in To Do
+                // mode, so the to-do list starts at the top.
+                if !showingToDo {
+                    SmallDailyEffort()
+                }
 
                 if showingChat {
                     DailyWorkLogListView(selection: $selectedLog)

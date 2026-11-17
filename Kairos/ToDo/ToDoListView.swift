@@ -50,6 +50,22 @@ struct ToDoListView: View {
             .filter { !$0.isComplete && !toDoList.contains($0) }
     }
 
+    // "total: 1h 33m 23s", right-justified, with a divider under it placed level
+    // with the line under the first step header in MilestoneDetailView.
+    // Shown only once some item on the list has been worked on today.
+    private var dayTotal: some View {
+        VStack(spacing: 0) {
+            Text("total: \(WorkedTime.full(toDoList.secondsWorked))")
+                .font(.callout)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                .padding(.trailing, ToDoListLayout.trailingInset)
+            Divider()
+        }
+        .frame(height: 33)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack {
@@ -100,31 +116,41 @@ struct ToDoListView: View {
             // translucency lets the desktop tint this bar.
             .background(Color(nsColor: .windowBackgroundColor))
 
+            // The day so far: today's time worked on the list against time wasted.
+            WorkVsWastedDayView(secondsWorked: toDoList.secondsWorked)
+                .padding(.horizontal, 14)
+                // Tall enough that the list below starts level with the task rows
+                // under MilestoneDetailView's "Steps & Tasks" header.
+                .padding(.vertical, 30)
+                // Opaque, like the bar above it, so the desktop doesn't tint it.
+                .background(Color(nsColor: .windowBackgroundColor))
+
             List {
-                // The day's total, above the first section. Absent until some
-                // item on the list has been worked on.
+                // Headers are ordinary rows, not Section headers: the list draws a
+                // full-width line under its first Section header and sets the gaps
+                // itself. As rows, the gaps are ours.
                 if toDoList.secondsWorked > 0 {
-                    Text("total: \(WorkedTime.full(toDoList.secondsWorked))")
-                        .font(.callout)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.trailing, ToDoListLayout.trailingInset)
+                    dayTotal
+                        .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
                 }
 
                 ForEach(Array(toDoList.orderedGoals.enumerated()), id: \.element.persistentModelID) { index, section in
-                    Section {
-                        ForEach(section.orderedItems) { item in
-                            ToDoListItemRow(item: item, isDeleting: isDeleting) {
-                                toDoList.remove(item, in: modelContext)
-                            }
-                                .onTapGesture(count: 2) {
-                                    item.isComplete.toggle()   // no effect while the task itself is complete
-                                }
+                    ToDoListSectionHeader(section: section, color: headerColor(at: index))
+                        // Space above: under the total's divider for the first
+                        // header, between goal groups for the rest.
+                        .padding(.top, index == 0 ? 10 : 20)
+                        .padding(.bottom, 4)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+
+                    ForEach(section.orderedItems) { item in
+                        ToDoListItemRow(item: item, isDeleting: isDeleting) {
+                            toDoList.remove(item, in: modelContext)
                         }
-                    } header: {
-                        ToDoListSectionHeader(section: section, color: headerColor(at: index))
+                        .onTapGesture(count: 2) {
+                            item.isComplete.toggle()   // no effect while the task itself is complete
+                        }
                     }
                 }
             }
