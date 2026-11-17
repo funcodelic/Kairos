@@ -192,6 +192,9 @@ struct GoalsView: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
+                // Opaque, in the same gray as the effort chart at the top, so the
+                // sidebar's translucency doesn't let the desktop tint the bar.
+                .background(Color(nsColor: .windowBackgroundColor))
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
