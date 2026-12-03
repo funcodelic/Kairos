@@ -3,7 +3,8 @@
 //  Kairos
 //
 //  The Performance tab, seen through one of two lenses: Effort (hours worked, from
-//  completed pomodoros) or Progress (tasks completed). For the chosen lens it shows
+//  completed pomodoros) or Progress (tasks completed
+//  daily, steps weekly, milestones monthly). For the chosen lens it shows
 //  the user's personal best day, week (Sunday through Saturday) or rolling 4-week
 //  "month", picked with the Daily/Weekly/Monthly selector, with that record's chart
 //  over the current one's. Computed live; nothing is persisted.
@@ -28,8 +29,11 @@ struct UserPerformanceView: View {
         return calendar
     }
 
-    // Every task; the completed ones are the Progress lens's data.
+    // The Progress lens's data, a coarser grain for each longer period: completed
+    // tasks by the day, steps by the week, milestones by the month.
     @Query private var tasks: [TaskItem]
+    @Query private var steps: [Step]
+    @Query private var milestones: [Milestone]
 
     // MARK: - Lens
 
@@ -42,7 +46,8 @@ struct UserPerformanceView: View {
     @State private var lens: Lens = .effort
 
     // What the chosen lens counts, as dated amounts: half an hour per completed
-    // pomodoro on the day it started, or one per completed task when it was completed.
+    // pomodoro on the day it started, or one per completed task, step or milestone
+    // (by period) when it was completed.
     // Everything below (bests, ties, borders) works on these, whichever lens is on.
     private var events: [(date: Date, amount: Double)] {
         switch lens {
@@ -52,14 +57,37 @@ struct UserPerformanceView: View {
                 return (date: startedAt, amount: hoursPerPomodoro)
             }
         case .progress:
-            tasks.compactMap { task in
-                guard task.isComplete, let completedAt = task.completionDate else { return nil }
-                return (date: completedAt, amount: 1)
-            }
+            completionDates.map { (date: $0, amount: 1) }
         }
     }
 
-    // The lens's amount (hours or tasks) per bucket (a day, week or month), keyed by
+    // When each of the selected period's kind of item was completed.
+    private var completionDates: [Date] {
+        switch period {
+        case .daily: tasks.compactMap { $0.isComplete ? $0.completionDate : nil }
+        case .weekly: steps.compactMap { $0.isComplete ? $0.completionDate : nil }
+        case .monthly: milestones.compactMap { $0.isComplete ? $0.completionDate : nil }
+        }
+    }
+
+    // What the Progress lens counts for the selected period, and its theme color.
+    private var progressUnit: String {
+        switch period {
+        case .daily: "task"
+        case .weekly: "step"
+        case .monthly: "milestone"
+        }
+    }
+
+    private var progressColor: Color {
+        switch period {
+        case .daily: .tomato
+        case .weekly: .orange
+        case .monthly: .blue
+        }
+    }
+
+    // The lens's amount (hours or items) per bucket (a day, week or month), keyed by
     // the bucket's start. Called "hours" below for the effort lens it began as.
     private func hoursByBucket(_ component: Calendar.Component) -> [Date: Double] {
         var totals: [Date: Double] = [:]
@@ -273,22 +301,22 @@ struct UserPerformanceView: View {
         "\(hours.formatted(.number.precision(.fractionLength(0...1))))h"
     }
 
-    // The amount as the chart captions give it: "2.5h" of effort, "28 tasks" (or
-    // "1 task") of progress.
+    // The amount as the chart captions give it: "2.5h" of effort, or "28 tasks",
+    // "1 step" and the like of progress.
     private func amountLabel(_ amount: Double) -> String {
         switch lens {
         case .effort: return hoursLabel(amount)
         case .progress:
             let count = Int(amount)
-            return "\(count) task\(count == 1 ? "" : "s")"
+            return "\(count) \(progressUnit)\(count == 1 ? "" : "s")"
         }
     }
 
-    // The header line: "max hours worked: 1h" or "max tasks completed: 28 tasks".
+    // The header line: "max hours worked: 1h" or "max steps completed: 8 steps".
     private var maxCaption: String {
         switch lens {
         case .effort: "max hours worked:"
-        case .progress: "max tasks completed:"
+        case .progress: "max \(progressUnit)s completed:"
         }
     }
 
@@ -346,13 +374,13 @@ struct UserPerformanceView: View {
         colors[breaks.firstIndex { hours < $0 } ?? breaks.count]
     }
 
-    // The shown best's color, for its number in the header. Progress is always the
-    // task items' tomato; effort is banded by how many hours the best is:
+    // The shown best's color, for its number in the header. Progress takes its period's
+    // theme color; effort is banded by how many hours the best is:
     // Day: tomato < 2h, orange 2-4, green 4-6, blue 6-8, purple 8+.
     // Week: tomato < 10h, orange 10-20, green 20-30, blue 30-40, purple 40+.
     // Month: four times the weekly breaks.
     private var maxColor: Color {
-        guard lens == .effort else { return .tomato }
+        guard lens == .effort else { return progressColor }
         let breaks: [Double] = switch period {
         case .daily: [2, 4, 6, 8]
         case .weekly: [10, 20, 30, 40]

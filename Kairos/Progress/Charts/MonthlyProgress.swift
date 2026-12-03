@@ -2,18 +2,18 @@
 //  MonthlyProgress.swift
 //  Kairos
 //
-//  Four weeks of progress: the number of tasks completed on each of 28 days, with
+//  Four weeks of progress: the number of milestones completed on each of 28 days, with
 //  a running total across the whole window. The progress counterpart of MonthlyEffort, in the
-//  task items' tomato red where the effort chart is orange and green.
+//  milestones' blue.
 //
 
 import SwiftUI
 import SwiftData
 
 struct MonthlyProgress: View {
-    // Every task. The window's completed ones are filtered out below by
+    // Every milestone. The window's completed ones are filtered out below by
     // completionDate; Calendar can't run inside a #Predicate, so we filter in Swift.
-    @Query private var tasks: [TaskItem]
+    @Query private var milestones: [Milestone]
 
     // Any day within the last week of the window being shown.
     var date: Date = .now
@@ -32,7 +32,7 @@ struct MonthlyProgress: View {
     // tighter spacing.
     var compact = false
 
-    // Whether `date`'s own day label is picked out in tomato. Hosts showing a whole
+    // Whether `date`'s own day label is picked out in blue. Hosts showing a whole
     // window rather than a selected day turn this off.
     var highlightsDate = true
 
@@ -40,14 +40,14 @@ struct MonthlyProgress: View {
 
     // The plot is the same window as MonthlyEffort: 4 weeks of 7 daily bins, this
     // week and the 3 before it, Sunday through Saturday. The scales are notional
-    // and fixed, not fitted to the data: a day caps out at 100 tasks.
+    // and fixed, not fitted to the data: a day caps out at 2 milestones.
     private var weekCount: Int { MonthlyEffort.weekCount }
     private let daysPerWeek = 7
-    private let maxTasks = 100.0
+    private let maxMilestones = 2.0
 
-    // The cumulative line runs on its own scale: 2,000 tasks, four times the weekly
-    // chart's 500, reaches the top of the plot.
-    private let cumulativeCapTasks = 2000.0
+    // The cumulative line runs on its own scale: the goal of 40 milestones in the
+    // window is the top of the plot.
+    private let cumulativeCapMilestones = 40.0
 
     private var binCount: Int { weekCount * daysPerWeek }
 
@@ -66,14 +66,14 @@ struct MonthlyProgress: View {
         return calendar.date(byAdding: .weekOfYear, value: -(weekCount - 1), to: thisWeekStart) ?? thisWeekStart
     }
 
-    // Tasks completed in each of the 28 day bins, for tasks completed within the
+    // Milestones completed in each of the 28 day bins, for milestones completed within the
     // 4-week window.
-    private var tasksByDay: [Double] {
+    private var milestonesByDay: [Double] {
         var days = Array(repeating: 0.0, count: binCount)
         let start = windowStart
         guard let end = calendar.date(byAdding: .day, value: binCount, to: start) else { return days }
-        for task in tasks where task.isComplete {
-            guard let completedAt = task.completionDate,
+        for milestone in milestones where milestone.isComplete {
+            guard let completedAt = milestone.completionDate,
                   completedAt >= start, completedAt < end else { continue }
             let index = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: completedAt)).day ?? -1
             if days.indices.contains(index) { days[index] += 1 }
@@ -81,14 +81,14 @@ struct MonthlyProgress: View {
         return days
     }
 
-    // A running total of tasks completed through each of the 28 days, so the last
-    // entry equals totalTasks. Drives the accrued-tasks line.
-    private var cumulativeTasksByDay: [Double] {
+    // A running total of milestones completed through each of the 28 days, so the last
+    // entry equals totalMilestones. Drives the accrued-milestones line.
+    private var cumulativeMilestonesByDay: [Double] {
         var running = 0.0
-        return tasksByDay.map { running += $0; return running }
+        return milestonesByDay.map { running += $0; return running }
     }
 
-    private var totalTasks: Int { Int(tasksByDay.reduce(0, +)) }
+    private var totalMilestones: Int { Int(milestonesByDay.reduce(0, +)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 20 : 24) {
@@ -110,9 +110,9 @@ struct MonthlyProgress: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Monthly Progress")
                 .font(.title).bold()
-            Text("\(totalTasks) task\(totalTasks == 1 ? "" : "s") completed")
+            Text("\(totalMilestones) milestone\(totalMilestones == 1 ? "" : "s") completed")
                 .font(.title2)
-                .foregroundStyle(Color.tomato)
+                .foregroundStyle(Color.blue)
         }
     }
 
@@ -129,15 +129,14 @@ struct MonthlyProgress: View {
         }
     }
 
-    // Left gutter: 100 / 50 / 0 tasks in the day, centered on the gridlines.
+    // Left gutter: 2 / 1 / 0 milestones in the day, centered on the gridlines.
     private var yAxis: some View {
-        verticalAxis(["100", "50", "0"], color: Color.tomato, trailing: true)
+        verticalAxis(["2", "1", "0"], color: Color.blue, trailing: true)
     }
 
-    // Right gutter: the cumulative line's own scale, 2000 / 1000 / 0 tasks (four
-    // times the weekly chart's), centered on the same gridlines the left axis labels.
+    // Right gutter: the cumulative line's own scale, 40 / 20 / 0 milestones, centered on the same gridlines the left axis labels.
     private var cumulativeAxis: some View {
-        verticalAxis(["2000", "1000", "0"], color: Color.tomato, trailing: false)
+        verticalAxis(["40", "20", "0"], color: Color.blue, trailing: false)
     }
 
     // Labels run top to bottom, each one's center placed on its gridline: the
@@ -162,7 +161,7 @@ struct MonthlyProgress: View {
             let barWidth = slotWidth * 0.5 // 50% bar, 50% spacing per slot
 
             ZStack(alignment: .bottom) {
-                // Gridlines at 100 (top), 50 (middle), and 0 (bottom).
+                // Gridlines at 2 (top), 1 (middle), and 0 (bottom).
                 VStack(spacing: 0) {
                     Divider()
                     Spacer()
@@ -175,21 +174,21 @@ struct MonthlyProgress: View {
                 weekSeparators(in: geo.size)
 
                 // One bar per day, centered in its slot and grown from the bottom
-                // to its share of the 100-task cap.
+                // to its share of the 2-milestone cap.
                 HStack(alignment: .bottom, spacing: 0) {
                     ForEach(0..<binCount, id: \.self) { index in
-                        let fraction = min(tasksByDay[index] / maxTasks, 1.0)
+                        let fraction = min(milestonesByDay[index] / maxMilestones, 1.0)
                         UnevenRoundedRectangle(
                             topLeadingRadius: barWidth * 0.25,
                             topTrailingRadius: barWidth * 0.25
                         )
-                        .fill(Color.tomato)
+                        .fill(Color.blue)
                         .frame(width: barWidth, height: geo.size.height * fraction)
                         .frame(width: slotWidth, alignment: .center)
                     }
                 }
 
-                // Accrued tasks completed across all four weeks, laid over the bars
+                // Accrued milestones completed across all four weeks, laid over the bars
                 // with each data point on its day's slot center.
                 cumulativeLine(in: geo.size, slotWidth: slotWidth)
             }
@@ -208,19 +207,19 @@ struct MonthlyProgress: View {
         }
     }
 
-    // The tomato accrued-tasks line: one line across the whole window, climbing
-    // toward the 2,000-task cap.
+    // The blue accrued-milestones line: one line across the whole window, climbing
+    // toward the 40-milestone cap.
     private func cumulativeLine(in size: CGSize, slotWidth: CGFloat) -> some View {
         Path { path in
             for index in 0..<binCount {
                 let x = slotWidth * (CGFloat(index) + 0.5)
-                let fraction = min(cumulativeTasksByDay[index] / cumulativeCapTasks, 1.0)
+                let fraction = min(cumulativeMilestonesByDay[index] / cumulativeCapMilestones, 1.0)
                 let y = size.height * (1 - fraction)
                 let point = CGPoint(x: x, y: y)
                 if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
         }
-        .stroke(Color.tomato, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+        .stroke(Color.blue, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
     // Which of the 28 bins holds the selected day. The window always ends with the
@@ -230,13 +229,13 @@ struct MonthlyProgress: View {
     }
 
     // Day ticks under each bar: single letters (S M T W T F S) repeated for each
-    // week so all 28 fit. The selected day's is tomato.
+    // week so all 28 fit. The selected day's is blue.
     private var xAxis: some View {
         HStack(spacing: 0) {
             ForEach(0..<binCount, id: \.self) { index in
                 Text(dayLabels[index % daysPerWeek])
                     .font(axisFont)
-                    .foregroundStyle(highlightsDate && index == selectedIndex ? Color.tomato : Color.white)
+                    .foregroundStyle(highlightsDate && index == selectedIndex ? Color.blue : Color.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
@@ -249,18 +248,18 @@ struct MonthlyProgress: View {
 
 #Preview {
     let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: TaskItem.self, configurations: config)
+    let container = try! ModelContainer(for: Milestone.self, configurations: config)
     var calendar = Calendar.current
     calendar.firstWeekday = 1 // Sunday
     let thisWeek = calendar.dateInterval(of: .weekOfYear, for: .now)?.start ?? .now
     let windowStart = calendar.date(byAdding: .weekOfYear, value: -3, to: thisWeek) ?? thisWeek
-    // A varying number of tasks on each of the 28 days.
+    // A varying number of milestones on each of the 28 days.
     for dayOffset in 0..<28 {
         let day = calendar.date(byAdding: .day, value: dayOffset, to: windowStart) ?? windowStart
-        for i in 0..<(8 + (dayOffset * 7) % 30) {
+        for i in 0..<((dayOffset * 7) % 3) {
             let done = calendar.date(bySettingHour: 9 + i % 8, minute: 0, second: 0, of: day) ?? day
             container.mainContext.insert(
-                TaskItem(detail: "Sample task", completionDate: done, isComplete: true))
+                Milestone(title: "Sample milestone", isComplete: true, completionDate: done))
         }
     }
     return MonthlyProgress()
