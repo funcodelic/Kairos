@@ -38,6 +38,10 @@ struct KairosApp: App {
         }
     }()
 
+    init() {
+        ClaudeAccess.shared.configure(container: sharedModelContainer)
+    }
+
     var body: some Scene {
         WindowGroup {
             GoalsView()
@@ -50,6 +54,11 @@ struct KairosApp: App {
             CommandMenu("Milestone") {
                 AddMilestoneButton()
             }
+        }
+
+        // Settings (⌘,): Claude Code's access to the app's data.
+        Settings {
+            ClaudeAccessView()
         }
     }
 }

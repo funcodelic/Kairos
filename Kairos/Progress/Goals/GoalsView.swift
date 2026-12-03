@@ -242,6 +242,15 @@ struct GoalsView: View {
         .onChange(of: selectedGoal) {
             path = NavigationPath()
         }
+        // Claude Code is about to delete something (see ClaudeAccess): step off any
+        // screen that could be showing it, as the delete actions here do.
+        .onReceive(NotificationCenter.default.publisher(for: .claudeAccessWillDelete)) { note in
+            guard let goal = note.object as? Goal, selectedGoal === goal else { return }
+            path = NavigationPath()
+            if note.userInfo?["isGoal"] as? Bool == true {
+                selectedGoal = nil
+            }
+        }
         // Edit > Delete, enabled while a goal (or, in work log mode, a day) is selected.
         .focusedSceneValue(\.deleteSelection, deletionTarget.map { target in
             DeleteSelectionAction { pendingDelete = target }
