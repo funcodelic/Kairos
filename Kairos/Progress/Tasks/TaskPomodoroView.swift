@@ -41,6 +41,8 @@ struct TaskPomodoroView: View {
     @State private var pendingLevelUp: LevelUp? // earned by the pomodoro just completed; waits for the win sheet
     @State private var levelUp: LevelUp? // the level-up sheet, shown once the win sheet is dismissed
 
+    @State private var menuBarID = UUID() // this view's claim on the menu bar timer
+
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     // MARK: - Derived
@@ -93,6 +95,7 @@ struct TaskPomodoroView: View {
                         task.isComplete = $0
                         if $0 { task.completionDate = Date.now }
                         try? modelContext.save()
+                        publishTimerStatus()
                         if $0 {
                             recordDailyTaskMax()
                             showTaskCompletionWin = justTiedOrBeatBestDay()
@@ -177,6 +180,7 @@ struct TaskPomodoroView: View {
             if phase == .running {
                 accrueWorkedSeconds()
                 if remaining <= 0 { complete() }
+                publishTimerStatus()
             }
         }
         .onAppear {
@@ -188,12 +192,24 @@ struct TaskPomodoroView: View {
                 remainingAtPause = TimeInterval(Pomodoro.limitSeconds - alreadyWorked)
                 reportedRunSeconds = alreadyWorked
             }
+            publishTimerStatus()
         }
         .onDisappear {
             // Leaving the task ends the session: close the open fettina, drop any alarm.
             closeFettina()
             cancelNotification()
+            TaskTimerStatus.shared.clear(from: menuBarID)
         }
+    }
+
+    // MARK: - Menu bar
+
+    private func publishTimerStatus() {
+        TaskTimerStatus.shared.show(
+            .init(taskDetail: task.detail,
+                  secondsWorked: task.secondsWorked,
+                  isRunning: phase == .running),
+            from: menuBarID)
     }
     
     // MARK: - Pomodoros
@@ -321,6 +337,7 @@ struct TaskPomodoroView: View {
         case .running:       pause()
         case .complete:      restart()
         }
+        publishTimerStatus()
     }
     
     private func play() {

@@ -56,6 +56,16 @@ struct KairosApp: App {
             }
         }
 
+        // The task timer in the menu bar, only while a task's timer view is open.
+        MenuBarExtra(isInserted: Binding(
+            get: { TaskTimerStatus.shared.reading != nil },
+            set: { _ in }
+        )) {
+            TaskTimerMenu()
+        } label: {
+            TaskTimerMenuBarLabel()
+        }
+
         // Settings (⌘,): Claude Code's access to the app's data.
         Settings {
             ClaudeAccessView()
