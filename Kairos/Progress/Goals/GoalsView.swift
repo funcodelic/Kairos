@@ -264,7 +264,7 @@ struct GoalsView: View {
             presenting: pendingDelete
         ) { target in
             Button("Cancel", role: .cancel) { }
-            Button("Confirm", role: .destructive) { confirmDelete(target) }
+            Button("Delete", role: .destructive) { confirmDelete(target) }
         }
         .sheet(isPresented: $showingEffort) {
             EffortView()
