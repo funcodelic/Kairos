@@ -207,7 +207,7 @@ struct TaskPomodoroView: View {
     private func publishTimerStatus() {
         TaskTimerStatus.shared.show(
             .init(taskDetail: task.detail,
-                  secondsWorked: task.secondsWorked,
+                  remaining: remaining,
                   isRunning: phase == .running),
             from: menuBarID)
     }
@@ -224,6 +224,7 @@ struct TaskPomodoroView: View {
         remainingAtPause = duration
         reportedRunSeconds = 0
         phase = .idle
+        publishTimerStatus()
     }
     
     private var enableAddPomodoroButton: Bool {
@@ -276,7 +277,7 @@ struct TaskPomodoroView: View {
                             .foregroundStyle(.secondary)
                     }
                     // Countdown Timer
-                    Text(timeString(remaining))
+                    Text(TaskTimerStatus.countdown(remaining))
                         .font(.system(size: 64, weight: .thin))
                         .monospacedDigit()
                         .foregroundStyle(.white)
@@ -494,13 +495,6 @@ struct TaskPomodoroView: View {
     private func cancelNotification() {
         UNUserNotificationCenter.current()
             .removePendingNotificationRequests(withIdentifiers: [notificationID])
-    }
-
-    // MARK: - Formatting
-
-    private func timeString(_ seconds: TimeInterval) -> String {
-        let total = Int(seconds)
-        return String(format: "%02d:%02d", total / 60, total % 60)
     }
 }
 

@@ -16,11 +16,18 @@ final class TaskTimerStatus {
 
     struct Reading {
         var taskDetail: String
-        var secondsWorked: Int
+        var remaining: TimeInterval
         var isRunning: Bool
     }
 
     private(set) var reading: Reading?
+
+    // The countdown as both the timer view and the menu bar write it: m:ss, with no
+    // leading zero on the minutes.
+    static func countdown(_ seconds: TimeInterval) -> String {
+        let total = Int(seconds)
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
 
     // Which view published it, so a view that is going away can't clear the
     // reading of the one that has just replaced it.
@@ -55,13 +62,11 @@ final class TaskTimerStatus {
     }
 }
 
-// What shows in the menu bar itself: time worked on the task, counting up, as mm:ss
-// like the pomodoro countdown (minutes run past 59).
+// What shows in the menu bar itself: the pomodoro countdown, as in the timer view.
 struct TaskTimerMenuBarLabel: View {
     var body: some View {
         if let reading = TaskTimerStatus.shared.reading {
-            Text(String(format: "%02d:%02d",
-                        reading.secondsWorked / 60, reading.secondsWorked % 60))
+            Text(TaskTimerStatus.countdown(reading.remaining))
                 .monospacedDigit()
         }
     }
